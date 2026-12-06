@@ -54,6 +54,7 @@ exposed-core = { module = "org.jetbrains.exposed:exposed-core", version.ref = "e
 exposed-jdbc = { module = "org.jetbrains.exposed:exposed-jdbc", version.ref = "exposed" }
 exposed-kotlin-datetime = { module = "org.jetbrains.exposed:exposed-kotlin-datetime", version.ref = "exposed" }
 mysql-connector-j = { module = "com.mysql:mysql-connector-j", version.ref = "mysql" }
+hibernate-community-dialects = { module = "org.hibernate.orm:hibernate-community-dialects" }
 flyway-mysql-spring = { module = "org.flywaydb:flyway-mysql" }
 flyway-mysql = { module = "org.flywaydb:flyway-mysql", version.ref = "flyway" }
 h2 = { module = "com.h2database:h2", version.ref = "h2" }
@@ -87,6 +88,7 @@ database-rider-core = { module = "com.github.database-rider:rider-core", version
 db-setup-kotlin = { module = "com.ninja-squad:DbSetup-kotlin", version.ref = "db-setup-kotlin" }
 assertj-db = { module = "org.assertj:assertj-db", version.ref = "assertj-db" }
 testcontainers-mysql = { module = "org.testcontainers:testcontainers-mysql", version.ref = "testcontainers" }
+testcontainers-tidb = { module = "org.testcontainers:testcontainers-tidb", version.ref = "testcontainers" }
 testcontainers-kafka = { module = "org.testcontainers:testcontainers-kafka", version.ref = "testcontainers" }
 mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
 awaitility-kotlin = { module = "org.awaitility:awaitility-kotlin", version.ref = "awaitility" }

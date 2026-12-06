@@ -9,6 +9,8 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
     database: mysql
+    # TiDB は Hibernate 7 の MySQLDialect が生成する `FOR UPDATE OF <alias>` に対応していないため TiDB 用の方言を使う
+    database-platform: org.hibernate.community.dialect.TiDBDialect
     hibernate:
       ddl-auto: update
 

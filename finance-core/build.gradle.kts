@@ -32,6 +32,7 @@ dependencies {
     implementation(libs.jackson.module.kotlin)
     implementation(libs.jackson.datatype.jsr310)
     implementation(libs.kord.rest)
+    runtimeOnly(libs.hibernate.community.dialects)
     runtimeOnly(libs.mysql.connector.j)
     runtimeOnly(libs.flyway.mysql.spring)
     testImplementation(libs.spring.boot.starter.test)
@@ -42,7 +43,7 @@ dependencies {
     testImplementation(libs.kotest.extensions.spring)
     testImplementation(libs.kotest.extensions.testcontainers)
     testImplementation(libs.testcontainers.kafka)
-    testImplementation(libs.testcontainers.mysql)
+    testImplementation(libs.testcontainers.tidb)
     testImplementation(libs.awaitility.kotlin)
 }
 
