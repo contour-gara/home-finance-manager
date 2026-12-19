@@ -8,6 +8,7 @@ axon = "4.13.3"
 apache-kafka = "4.4.0"
 exposed = "1.6.0"
 mysql = "26.10.0"
+hikaricp = "7.1.0"
 flyway = "13.11.1"
 h2 = "2.5.252"
 logback = "1.6.5"
@@ -54,6 +55,7 @@ exposed-core = { module = "org.jetbrains.exposed:exposed-core", version.ref = "e
 exposed-jdbc = { module = "org.jetbrains.exposed:exposed-jdbc", version.ref = "exposed" }
 exposed-kotlin-datetime = { module = "org.jetbrains.exposed:exposed-kotlin-datetime", version.ref = "exposed" }
 mysql-connector-j = { module = "com.mysql:mysql-connector-j", version.ref = "mysql" }
+hikaricp = { module = "com.zaxxer:HikariCP", version.ref = "hikaricp" }
 hibernate-community-dialects = { module = "org.hibernate.orm:hibernate-community-dialects" }
 flyway-mysql-spring = { module = "org.flywaydb:flyway-mysql" }
 flyway-mysql = { module = "org.flywaydb:flyway-mysql", version.ref = "flyway" }
