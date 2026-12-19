@@ -1,0 +1,7 @@
+domain_event_entry_seq:
+  - next_val: 1001
+balance:
+  - balance_id: 01KA0000000000000000000000
+    lender: GARA
+    borrower: YUKI
+    amount: 1234

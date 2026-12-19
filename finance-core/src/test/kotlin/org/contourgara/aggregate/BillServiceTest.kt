@@ -1,5 +1,9 @@
 package org.contourgara.aggregate
 
+import com.github.database.rider.core.api.configuration.Orthography
+import com.github.database.rider.core.configuration.DBUnitConfig
+import com.github.database.rider.core.configuration.DataSetConfig
+import com.github.database.rider.core.dsl.RiderDSL
 import io.kotest.core.extensions.ApplyExtension
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.extensions.spring.SpringExtension
@@ -20,22 +24,28 @@ import org.springframework.context.annotation.Import
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import ulid.ULID
 import java.time.Duration
+import javax.sql.DataSource
 
-/**
- * コマンド送信から TrackingEventProcessor 経由で BillService が残高を更新するまでを通しで検証する。
- * TrackingEventProcessor がトークンを取得できない場合 (例: TiDB 非対応の SQL) はこのテストが失敗する。
- */
 @ApplyExtension(SpringExtension::class)
 @SpringBootTest
 @Import(TestcontainersConfiguration::class)
 class BillServiceTest(
     val commandGateway: CommandGateway,
     val balanceRepository: BalanceRepository,
+    val dataSource: DataSource,
     @MockitoBean val ulidGenerator: UlidGenerator,
     @MockitoBean val discordClient: DiscordClient,
 ) : FunSpec({
     test("請求を登録すると残高が更新される") {
         // setup
+        RiderDSL.withConnection(dataSource.connection)
+        RiderDSL.DataSetConfigDSL
+            .withDataSetConfig(DataSetConfig("bill-before-register.yaml"))
+        RiderDSL.DBUnitConfigDSL
+            .withDBUnitConfig(
+                DBUnitConfig().caseInsensitiveStrategy(Orthography.LOWERCASE)
+            )
+            .createDataSet()
         Mockito.`when`(ulidGenerator.nextUlid()).thenReturn(ULID.parseULID("01KA0000000000000000000000"))
         val bill = Bill.of(
             billId = ULID.parseULID("01KA0000000000000000000001"),
@@ -52,5 +62,8 @@ class BillServiceTest(
         await atMost Duration.ofSeconds(30) untilAsserted {
             balanceRepository.findLatest(User.GARA, User.YUKI).amount shouldBe 1234
         }
+        RiderDSL.DataSetConfigDSL
+            .withDataSetConfig(DataSetConfig("bill-after-register.yaml"))
+        RiderDSL.DBUnitConfigDSL.expectDataSet()
     }
 })
