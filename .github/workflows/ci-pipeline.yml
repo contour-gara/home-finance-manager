@@ -39,13 +39,6 @@ jobs:
           install_args: gradle java
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6.5.0
-      - name: Cache npm
-        if: matrix.module == 'expenses-api'
-        uses: actions/cache@v6.1.0
-        with:
-          path: ~/.npm
-          key: npm-${{ runner.os }}-${{ hashFiles('expenses-api/frontend/package-lock.json') }}
-          restore-keys: npm-${{ runner.os }}-
       - name: Run unit test
         run: gradle clean ${{ matrix.module }}:test
 
