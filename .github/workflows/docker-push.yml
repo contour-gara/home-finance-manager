@@ -96,33 +96,10 @@ jobs:
             ${{ matrix.module }}/Dockerfile
             ${{ matrix.module }}/build/libs/${{ matrix.module }}.jar
 
-  create-git-tag:
-    needs:
-      - setup
-      - upload-jar-file
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: write
-    outputs:
-      tag-name: ${{ steps.create-tag.outputs.tag-name }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7.0.1
-      - name: Create git tag
-        id: create-tag
-        run: |
-          TAG_NAME=$(date +%Y.%m.%d-%H%M%S)
-          for MODULE in $(echo '${{ needs.setup.outputs.modules }}' | jq -r '.[]'); do
-            git tag "$MODULE-$TAG_NAME"
-            git push origin "$MODULE-$TAG_NAME"
-          done
-          echo "tag-name=$TAG_NAME" >> "$GITHUB_OUTPUT"
-
   build_and_push_docker_image:
     needs:
       - setup
-      - create-git-tag
+      - upload-jar-file
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -153,4 +130,6 @@ jobs:
           platforms: linux/amd64,linux/arm64
           tags: |
             ghcr.io/${{ github.repository_owner }}/home-finance-manager-${{ matrix.module }}:latest
-            ghcr.io/${{ github.repository_owner }}/home-finance-manager-${{ matrix.module }}:${{ needs.create-git-tag.outputs.tag-name }}
+            ghcr.io/${{ github.repository_owner }}/home-finance-manager-${{ matrix.module }}:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
