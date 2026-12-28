@@ -9,7 +9,7 @@ RUN jlink \
     --add-modules java.base,java.compiler,java.desktop,java.instrument,java.naming,java.net.http,java.prefs,java.rmi,java.scripting,java.security.jgss,java.security.sasl,java.sql,jdk.jfr,jdk.management,jdk.unsupported \
     --output jre-min
 
-FROM gcr.io/distroless/java-base-debian13:nonroot
+FROM gcr.io/distroless/java-base-debian13:nonroot-6e0856fa61503fea861c0dbd87278c1ccca3a51e
 WORKDIR /deployments
 COPY --from=build --chown=nonroot:nonroot /jlink/jre-min /opt/jre-min
 ENV JAVA_HOME=/opt/jre-min
