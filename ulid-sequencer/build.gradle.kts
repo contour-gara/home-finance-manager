@@ -4,6 +4,7 @@ import org.gradle.api.tasks.testing.logging.TestLogEvent
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.ktor)
+    alias(libs.plugins.ktlint)
     jacoco
     application
 }
@@ -36,6 +37,10 @@ dependencies {
     testImplementation(libs.mockk)
 }
 
+ktlint {
+    version.set("2.0.0")
+}
+
 application {
     mainClass.set("io.ktor.server.netty.EngineMain")
 }
@@ -62,7 +67,7 @@ tasks.test {
             TestLogEvent.FAILED,
             TestLogEvent.PASSED,
             TestLogEvent.SKIPPED,
-            TestLogEvent.STANDARD_OUT
+            TestLogEvent.STANDARD_OUT,
         )
 
         exceptionFormat = TestExceptionFormat.FULL

@@ -4,6 +4,7 @@ import org.gradle.api.tasks.testing.logging.TestLogEvent
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kover)
+    alias(libs.plugins.ktlint)
     application
 }
 
@@ -28,6 +29,10 @@ dependencies {
     testImplementation(libs.assertj.db)
 }
 
+ktlint {
+    version.set("2.0.0")
+}
+
 application {
     mainClass = "org.contourgara.MigrateYearDayToDateApplicationKt"
 }
@@ -44,7 +49,7 @@ tasks.test {
             TestLogEvent.FAILED,
             TestLogEvent.PASSED,
             TestLogEvent.SKIPPED,
-            TestLogEvent.STANDARD_OUT
+            TestLogEvent.STANDARD_OUT,
         )
 
         exceptionFormat = TestExceptionFormat.FULL

@@ -21,6 +21,11 @@ steps {
     glob = List("**/*.ts", "**/*.tsx", "tsconfig*.json")
     check = "npm exec --no -- tsc -b --noEmit"
   }
+  ["ktlint"] {
+    glob = List("**/*.kt", "**/*.kts", ".editorconfig")
+    check = "gradle ktlintCheck --quiet"
+    fix = "gradle ktlintFormat --quiet"
+  }
   ["betterleaks"] = betterleaks
 }
 

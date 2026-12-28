@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.ktor)
     alias(libs.plugins.serialization)
     alias(libs.plugins.kover)
+    alias(libs.plugins.ktlint)
     application
 }
 
@@ -46,6 +47,10 @@ dependencies {
     testImplementation(libs.mockk)
 }
 
+ktlint {
+    version.set("2.0.0")
+}
+
 kotlin {
     compilerOptions {
         optIn.add("kotlin.time.ExperimentalTime")
@@ -64,7 +69,7 @@ tasks.test {
             TestLogEvent.FAILED,
             TestLogEvent.PASSED,
             TestLogEvent.SKIPPED,
-            TestLogEvent.STANDARD_OUT
+            TestLogEvent.STANDARD_OUT,
         )
 
         exceptionFormat = TestExceptionFormat.FULL

@@ -4,6 +4,7 @@ import org.gradle.api.tasks.testing.logging.TestLogEvent
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.spring.boot)
+    alias(libs.plugins.ktlint)
     jacoco
     application
 }
@@ -48,6 +49,10 @@ dependencies {
     testImplementation(libs.database.rider.core)
 }
 
+ktlint {
+    version.set("2.0.0")
+}
+
 kotlin {
     compilerOptions {
         optIn.add("kotlin.time.ExperimentalTime")
@@ -63,7 +68,7 @@ tasks.test {
             TestLogEvent.FAILED,
             TestLogEvent.PASSED,
             TestLogEvent.SKIPPED,
-            TestLogEvent.STANDARD_OUT
+            TestLogEvent.STANDARD_OUT,
         )
 
         exceptionFormat = TestExceptionFormat.FULL

@@ -87,7 +87,7 @@ jobs:
           key: npm-${{ runner.os }}-${{ hashFiles('expenses-api/frontend/package-lock.json') }}
           restore-keys: npm-${{ runner.os }}-
       - name: Build jar file
-        run: gradle clean ${{ matrix.module }}:build -x test
+        run: gradle clean ${{ matrix.module }}:build -x check
       - name: Upload Dockerfile and jar file
         uses: actions/upload-artifact@v7.0.2
         with:
