@@ -1,4 +1,11 @@
 name: Docker Push
+run-name: >-
+  Docker Push:${{ format('{0}{1}{2}{3}{4}',
+  inputs.discord-bot && ' [discord-bot]' || '',
+  inputs.expenses-api-messaging-bridge && ' [expenses-api-messaging-bridge]' || '',
+  inputs.finance-core && ' [finance-core]' || '',
+  inputs.ulid-sequencer && ' [ulid-sequencer]' || '',
+  inputs.expenses-api && ' [expenses-api]' || '') }}
 
 on:
   workflow_dispatch:
