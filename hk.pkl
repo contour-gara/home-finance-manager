@@ -1,0 +1,36 @@
+amends "hk:/Config.pkl"
+import "hk:/Builtins.pkl"
+
+local betterleaks = (Builtins.betterleaks) {
+  extra_args = List("--ignore-file=.betterleaksignore")
+}
+
+steps {
+  ["arbitre"] = Builtins.arbitre
+  ["gh-actions-lock"] = Builtins.gh_actions_lock
+  ["mise-lock"] {
+    glob = List("mise.toml", "mise.lock")
+    check = "mise lock --check"
+  }
+  ["eslint"] = (Builtins.eslint) {
+    dir = "expenses-api/frontend"
+    prefix = List("npm", "exec", "--no", "--")
+  }
+  ["tsc"] {
+    dir = "expenses-api/frontend"
+    glob = List("**/*.ts", "**/*.tsx", "tsconfig*.json")
+    check = "npm exec --no -- tsc -b --noEmit"
+  }
+  ["betterleaks"] = betterleaks
+}
+
+hooks {
+  ["pre-commit"] {
+    fix = false
+    steps {
+      ["betterleaks"] = (betterleaks) {
+        scan = "staged"
+      }
+    }
+  }
+}
