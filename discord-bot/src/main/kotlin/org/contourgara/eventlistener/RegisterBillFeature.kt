@@ -73,20 +73,23 @@ object RegisterBillFeature : KoinComponent {
             }
         }
 
-        when (val validationResult = interaction.textInputs.keys.last().let {
-            RegisterBillRequest.of(
-                amount = interaction.textInputs[REGISTER_BILL_MODAL_AMOUNT_ID]?.value!!,
-                lender = interaction.user.id.value.toLong(),
-                borrower = it.toLong(),
-                memo = interaction.textInputs[it]?.value!!,
-            )
-        }.flatMap {
-            RegisterBillResponse.from(registerBillUseCase.execute(it.toParam()))
-        }) {
+        when (
+            val validationResult = interaction.textInputs.keys.last().let {
+                RegisterBillRequest.of(
+                    amount = interaction.textInputs[REGISTER_BILL_MODAL_AMOUNT_ID]?.value!!,
+                    lender = interaction.user.id.value.toLong(),
+                    borrower = it.toLong(),
+                    memo = interaction.textInputs[it]?.value!!,
+                )
+            }.flatMap {
+                RegisterBillResponse.from(registerBillUseCase.execute(it.toParam()))
+            }
+        ) {
             is Either.Right -> {
                 content = "${kord.getUser(validationResult.value.getBorrowerId())?.mention} 請求が届いたっピ"
                 embed(validationResult.value.toEmbedBuilder())
             }
+
             is Either.Left -> embed(validationResult.value.toEmbedBuilder())
         }
     }

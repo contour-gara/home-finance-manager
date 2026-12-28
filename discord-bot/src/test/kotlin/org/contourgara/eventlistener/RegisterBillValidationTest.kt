@@ -14,21 +14,21 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.datatest.withData
 import io.kotest.engine.names.WithDataTestName
 import io.kotest.matchers.shouldBe
+import org.contourgara.eventlistener.RegisterBillValidation.RegisterBillValidationError.AmountError
+import org.contourgara.eventlistener.RegisterBillValidation.RegisterBillValidationError.BorrowerError
+import org.contourgara.eventlistener.RegisterBillValidation.RegisterBillValidationError.EmbedDataColorError
+import org.contourgara.eventlistener.RegisterBillValidation.RegisterBillValidationError.EmbedDataFieldAmountFormatError
+import org.contourgara.eventlistener.RegisterBillValidation.RegisterBillValidationError.EmbedDataFieldNamesError
+import org.contourgara.eventlistener.RegisterBillValidation.RegisterBillValidationError.EmbedDataTitleError
+import org.contourgara.eventlistener.RegisterBillValidation.RegisterBillValidationError.LenderAndBorrowerError
+import org.contourgara.eventlistener.RegisterBillValidation.RegisterBillValidationError.LenderError
+import org.contourgara.eventlistener.RegisterBillValidation.RegisterBillValidationError.MemoError
 import org.contourgara.eventlistener.RegisterBillValidation.validateAmount
 import org.contourgara.eventlistener.RegisterBillValidation.validateBorrower
 import org.contourgara.eventlistener.RegisterBillValidation.validateEmbedData
 import org.contourgara.eventlistener.RegisterBillValidation.validateLender
 import org.contourgara.eventlistener.RegisterBillValidation.validateLenderAndBorrower
 import org.contourgara.eventlistener.RegisterBillValidation.validateMemo
-import org.contourgara.eventlistener.RegisterBillValidation.RegisterBillValidationError.AmountError
-import org.contourgara.eventlistener.RegisterBillValidation.RegisterBillValidationError.EmbedDataColorError
-import org.contourgara.eventlistener.RegisterBillValidation.RegisterBillValidationError.EmbedDataFieldAmountFormatError
-import org.contourgara.eventlistener.RegisterBillValidation.RegisterBillValidationError.EmbedDataFieldNamesError
-import org.contourgara.eventlistener.RegisterBillValidation.RegisterBillValidationError.EmbedDataTitleError
-import org.contourgara.eventlistener.RegisterBillValidation.RegisterBillValidationError.BorrowerError
-import org.contourgara.eventlistener.RegisterBillValidation.RegisterBillValidationError.LenderError
-import org.contourgara.eventlistener.RegisterBillValidation.RegisterBillValidationError.LenderAndBorrowerError
-import org.contourgara.eventlistener.RegisterBillValidation.RegisterBillValidationError.MemoError
 
 class RegisterBillValidationTest : FunSpec({
     context("請求金額のバリデーション") {
@@ -210,8 +210,8 @@ class RegisterBillValidationTest : FunSpec({
                         EmbedFieldData(name = "請求者", inline = OptionalBoolean.Value(true), value = "yuki"),
                         EmbedFieldData(name = "請求先", inline = OptionalBoolean.Value(true), value = "gara"),
                         EmbedFieldData(name = "メモ", inline = OptionalBoolean.Value(true), value = "test"),
-                    )
-                )
+                    ),
+                ),
             )
 
             // execute
@@ -226,7 +226,7 @@ class RegisterBillValidationTest : FunSpec({
             val embedData = EmbedData(
                 title = Optional.Value("入力情報"),
                 color = OptionalInt.Value(Color(255, 255, 50).rgb),
-                fields = Optional.Value(emptyList())
+                fields = Optional.Value(emptyList()),
             )
 
             // execute
@@ -256,8 +256,8 @@ class RegisterBillValidationTest : FunSpec({
                         EmbedFieldData(name = "請求者", inline = OptionalBoolean.Value(true), value = "yuki"),
                         EmbedFieldData(name = "請求先", inline = OptionalBoolean.Value(true), value = "gara"),
                         EmbedFieldData(name = "メモ", inline = OptionalBoolean.Value(true), value = "test"),
-                    )
-                )
+                    ),
+                ),
             )
 
             // execute

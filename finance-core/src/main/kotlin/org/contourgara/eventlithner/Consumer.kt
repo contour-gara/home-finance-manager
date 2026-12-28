@@ -4,8 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.module.kotlin.registerKotlinModule
 import org.apache.kafka.clients.consumer.ConsumerRecord
 import org.contourgara.application.DeleteBillUseCase
-import org.contourgara.application.ShowBalanceUseCase
 import org.contourgara.application.RegisterBillUseCase
+import org.contourgara.application.ShowBalanceUseCase
 import org.springframework.kafka.annotation.KafkaListener
 import org.springframework.stereotype.Component
 

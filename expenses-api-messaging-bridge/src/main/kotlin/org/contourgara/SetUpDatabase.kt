@@ -26,7 +26,7 @@ fun setUpDatabase(expensesApiMessagingBridgeConfig: ExpensesApiMessagingBridgeCo
                 username = expensesApiMessagingBridgeConfig.datasourceUser
                 password = expensesApiMessagingBridgeConfig.datasourcePassword
                 addDataSourceProperty("socketTimeout", 10.seconds.inWholeMilliseconds)
-            }
-        )
+            },
+        ),
     )
 }

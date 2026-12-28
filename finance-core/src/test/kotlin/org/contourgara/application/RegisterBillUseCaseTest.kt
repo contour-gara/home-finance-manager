@@ -8,8 +8,8 @@ import org.awaitility.kotlin.await
 import org.awaitility.kotlin.untilAsserted
 import org.awaitility.kotlin.withPollDelay
 import org.axonframework.commandhandling.gateway.CommandGateway
-import org.contourgara.aggregate.RegisterBillCommand
 import org.contourgara.TestcontainersConfiguration
+import org.contourgara.aggregate.RegisterBillCommand
 import org.contourgara.domain.Bill
 import org.contourgara.domain.User
 import org.mockito.Mockito
@@ -23,7 +23,7 @@ import java.time.Duration
 @SpringBootTest
 @Import(TestcontainersConfiguration::class)
 class RegisterBillUseCaseTest(
-    val sut : RegisterBillUseCase,
+    val sut: RegisterBillUseCase,
     @MockitoBean val commandGateway: CommandGateway,
 ) : FunSpec({
     test("test") {
@@ -49,8 +49,8 @@ class RegisterBillUseCaseTest(
                         lender = User.GARA,
                         borrower = User.YUKI,
                         memo = "asdf",
-                    )
-                )
+                    ),
+                ),
             )
         }
     }

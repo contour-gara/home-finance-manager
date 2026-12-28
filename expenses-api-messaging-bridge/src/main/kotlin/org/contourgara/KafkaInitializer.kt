@@ -16,7 +16,7 @@ class KafkaInitializer(
         AdminClient
             .create(
                 mapOf(
-                    AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG to expensesApiMessagingBridgeConfig.kafkaBootstrapServer
+                    AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG to expensesApiMessagingBridgeConfig.kafkaBootstrapServer,
                 ),
             )
             .use { admin ->

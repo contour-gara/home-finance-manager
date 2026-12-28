@@ -43,7 +43,7 @@ class IdClientImplTest : FunSpec({
 
                 wireMockServer.stubFor(
                     get(urlPathEqualTo("/next-ulid"))
-                        .willReturn(ok(ulid))
+                        .willReturn(ok(ulid)),
                 )
 
                 // execute
@@ -74,7 +74,7 @@ class IdClientImplTest : FunSpec({
 
                 wireMockServer.stubFor(
                     get(urlPathEqualTo("/next-ulid"))
-                        .willReturn(ok(ulid))
+                        .willReturn(ok(ulid)),
                 )
 
                 // execute

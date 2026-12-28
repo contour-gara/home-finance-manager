@@ -37,15 +37,17 @@ fun List<Error>.toException(): ApplicationException =
     when (first()) {
         is ValidationError -> ValidationException(
             title = first().title,
-            errors = map { it.error }
+            errors = map { it.error },
         )
+
         is ExpenseNotFoundError -> ExpenseNotFoundException(
             title = first().title,
-            errors = map { it.error }
+            errors = map { it.error },
         )
+
         is ExpenseAlreadyDeletedError -> ExpenseAlreadyDeletedException(
             title = first().title,
-            errors = map { it.error }
+            errors = map { it.error },
         )
     }
 
@@ -53,7 +55,7 @@ fun List<Error>.toException(): ApplicationException =
 
 sealed class ApplicationException(
     open val title: String,
-    open val errors: List<String>
+    open val errors: List<String>,
 ) : RuntimeException("$title: $errors")
 
 class ValidationException(

@@ -29,7 +29,7 @@ class UlidSequenceRepositoryTest : FunSpec({
                 "DATASOURCE_PASSWORD" to mysql.password,
             ),
             mode = OverrideMode.SetOrOverride,
-            ) {
+        ) {
             migration()
         }
     }
@@ -45,13 +45,13 @@ class UlidSequenceRepositoryTest : FunSpec({
         ) { (setupData, expected) ->
             // setup
             RiderDSL.withConnection(
-                DriverManager.getConnection(mysql.jdbcUrl, mysql.username, mysql.password)
+                DriverManager.getConnection(mysql.jdbcUrl, mysql.username, mysql.password),
             )
             RiderDSL.DataSetConfigDSL
                 .withDataSetConfig(DataSetConfig(setupData))
             RiderDSL.DBUnitConfigDSL
                 .withDBUnitConfig(
-                    DBUnitConfig().caseInsensitiveStrategy(Orthography.LOWERCASE)
+                    DBUnitConfig().caseInsensitiveStrategy(Orthography.LOWERCASE),
                 )
                 .createDataSet()
 
@@ -78,13 +78,13 @@ class UlidSequenceRepositoryTest : FunSpec({
         ) { (setupData, expectedData, ulid) ->
             // setup
             RiderDSL.withConnection(
-                DriverManager.getConnection(mysql.jdbcUrl, mysql.username, mysql.password)
+                DriverManager.getConnection(mysql.jdbcUrl, mysql.username, mysql.password),
             )
             RiderDSL.DataSetConfigDSL
                 .withDataSetConfig(DataSetConfig(setupData))
             RiderDSL.DBUnitConfigDSL
                 .withDBUnitConfig(
-                    DBUnitConfig().caseInsensitiveStrategy(Orthography.LOWERCASE)
+                    DBUnitConfig().caseInsensitiveStrategy(Orthography.LOWERCASE),
                 )
                 .createDataSet()
 

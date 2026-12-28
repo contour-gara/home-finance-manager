@@ -13,7 +13,7 @@ import org.contourgara.eventlistener.RegisterBillValidation.RegisterBillValidati
 
 @OptIn(ExperimentalRaiseAccumulateApi::class)
 @ConsistentCopyVisibility
-data class DeleteBillResponse private constructor (
+data class DeleteBillResponse private constructor(
     private val billId: String,
     val registerBillMessageId: Snowflake,
 ) {

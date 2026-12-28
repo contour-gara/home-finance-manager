@@ -89,7 +89,7 @@ class NextUlidUseCaseTest : FunSpec({
 
             // execute & assert
             shouldThrow<ApplicationException> {
-                nextUlidByStateful (
+                nextUlidByStateful(
                     generateNextUlid = { throw UlidOverflowException() },
                 )
             }

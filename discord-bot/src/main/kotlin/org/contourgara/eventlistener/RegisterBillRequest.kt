@@ -8,12 +8,12 @@ import arrow.core.raise.either
 import dev.kord.common.Color
 import dev.kord.rest.builder.message.EmbedBuilder
 import org.contourgara.application.RegisterBillParam
-import org.contourgara.eventlistener.RegisterBillValidation.validateAmount
-import org.contourgara.eventlistener.RegisterBillValidation.validateLender
-import org.contourgara.eventlistener.RegisterBillValidation.validateMemo
 import org.contourgara.eventlistener.RegisterBillValidation.RegisterBillValidationError
+import org.contourgara.eventlistener.RegisterBillValidation.validateAmount
 import org.contourgara.eventlistener.RegisterBillValidation.validateBorrower
+import org.contourgara.eventlistener.RegisterBillValidation.validateLender
 import org.contourgara.eventlistener.RegisterBillValidation.validateLenderAndBorrower
+import org.contourgara.eventlistener.RegisterBillValidation.validateMemo
 
 @OptIn(ExperimentalRaiseAccumulateApi::class)
 @ConsistentCopyVisibility

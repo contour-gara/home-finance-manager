@@ -23,10 +23,10 @@ import org.contourgara.domain.Month
 import org.contourgara.domain.Payer
 import org.contourgara.domain.ValidatedDate
 import org.contourgara.domain.Year
-import org.contourgara.domain.infrastructure.IdClient
 import org.contourgara.domain.infrastructure.ExpenseEventRepository
 import org.contourgara.domain.infrastructure.ExpenseRepository
 import org.contourgara.domain.infrastructure.ExpensesRepository
+import org.contourgara.domain.infrastructure.IdClient
 import org.jetbrains.exposed.v1.jdbc.Database
 import ulid.ULID
 
@@ -72,7 +72,7 @@ class DeleteExpenseUseCaseTest : FunSpec({
             payer = Payer.DIRECT_DEBIT,
             category = Category.RENT,
             date = ValidatedDate(value = LocalDate(year = 2026, month = 1, day = 1)),
-            memo = Memo(value = "test")
+            memo = Memo(value = "test"),
         )
         val beforeExpenses = Expenses(
             lastEventId = expenseEventId,

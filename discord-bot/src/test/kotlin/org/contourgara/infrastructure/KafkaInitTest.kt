@@ -49,8 +49,8 @@ class KafkaInitTest : KoinTest, FunSpec() {
                     .willReturn(
                         created()
                             .withHeader(HttpHeaders.CONTENT_TYPE, "application/json")
-                            .withBody("{\"topic_name\":\"register-bill\"}")
-                    )
+                            .withBody("{\"topic_name\":\"register-bill\"}"),
+                    ),
             )
 
             wireMockServer.stubFor(
@@ -60,8 +60,8 @@ class KafkaInitTest : KoinTest, FunSpec() {
                     .willReturn(
                         created()
                             .withHeader(HttpHeaders.CONTENT_TYPE, "application/json")
-                            .withBody("{\"topic_name\":\"delete-bill\"}")
-                    )
+                            .withBody("{\"topic_name\":\"delete-bill\"}"),
+                    ),
             )
 
             wireMockServer.stubFor(
@@ -71,8 +71,8 @@ class KafkaInitTest : KoinTest, FunSpec() {
                     .willReturn(
                         created()
                             .withHeader(HttpHeaders.CONTENT_TYPE, "application/json")
-                            .withBody("{\"topic_name\":\"show-balance\"}")
-                    )
+                            .withBody("{\"topic_name\":\"show-balance\"}"),
+                    ),
             )
 
             wireMockServer.stubFor(
@@ -82,8 +82,8 @@ class KafkaInitTest : KoinTest, FunSpec() {
                     .willReturn(
                         created()
                             .withHeader(HttpHeaders.CONTENT_TYPE, "application/json")
-                            .withBody("{\"topic_name\":\"expenses-api-messaging-bridge\"}")
-                    )
+                            .withBody("{\"topic_name\":\"expenses-api-messaging-bridge\"}"),
+                    ),
             )
 
             // execute & assert
@@ -108,8 +108,8 @@ class KafkaInitTest : KoinTest, FunSpec() {
                     .willReturn(
                         badRequest()
                             .withHeader(HttpHeaders.CONTENT_TYPE, "application/json")
-                            .withBody("{\"error_code\":40002,\"message\":\"Topic 'register-bill' already exists.\"}")
-                    )
+                            .withBody("{\"error_code\":40002,\"message\":\"Topic 'register-bill' already exists.\"}"),
+                    ),
             )
 
             wireMockServer.stubFor(
@@ -119,8 +119,8 @@ class KafkaInitTest : KoinTest, FunSpec() {
                     .willReturn(
                         badRequest()
                             .withHeader(HttpHeaders.CONTENT_TYPE, "application/json")
-                            .withBody("{\"error_code\":40002,\"message\":\"Topic 'delete-bill' already exists.\"}")
-                    )
+                            .withBody("{\"error_code\":40002,\"message\":\"Topic 'delete-bill' already exists.\"}"),
+                    ),
             )
 
             wireMockServer.stubFor(
@@ -130,8 +130,8 @@ class KafkaInitTest : KoinTest, FunSpec() {
                     .willReturn(
                         badRequest()
                             .withHeader(HttpHeaders.CONTENT_TYPE, "application/json")
-                            .withBody("{\"error_code\":40002,\"message\":\"Topic 'show-balance' already exists.\"}")
-                    )
+                            .withBody("{\"error_code\":40002,\"message\":\"Topic 'show-balance' already exists.\"}"),
+                    ),
             )
 
             wireMockServer.stubFor(
@@ -141,8 +141,8 @@ class KafkaInitTest : KoinTest, FunSpec() {
                     .willReturn(
                         badRequest()
                             .withHeader(HttpHeaders.CONTENT_TYPE, "application/json")
-                            .withBody("{\"error_code\":40002,\"message\":\"Topic 'expenses-api-messaging-bridge' already exists.\"}")
-                    )
+                            .withBody("{\"error_code\":40002,\"message\":\"Topic 'expenses-api-messaging-bridge' already exists.\"}"),
+                    ),
             )
 
             // execute & assert

@@ -8,8 +8,8 @@ import org.awaitility.kotlin.await
 import org.awaitility.kotlin.untilAsserted
 import org.awaitility.kotlin.withPollDelay
 import org.axonframework.commandhandling.gateway.CommandGateway
-import org.contourgara.aggregate.DeleteBillCommand
 import org.contourgara.TestcontainersConfiguration
+import org.contourgara.aggregate.DeleteBillCommand
 import org.contourgara.domain.BillId
 import org.mockito.Mockito
 import org.springframework.boot.test.context.SpringBootTest
@@ -22,7 +22,7 @@ import java.time.Duration
 @SpringBootTest
 @Import(TestcontainersConfiguration::class)
 class DeleteBillUseCaseTest(
-    val sut : DeleteBillUseCase,
+    val sut: DeleteBillUseCase,
     @MockitoBean val commandGateway: CommandGateway,
 ) : FunSpec({
     test("test") {
@@ -35,11 +35,11 @@ class DeleteBillUseCaseTest(
         sut.execute(param)
 
         // assert
-        await withPollDelay(Duration.ofSeconds(1)) atMost(Duration.ofSeconds(10)) untilAsserted {
+        await withPollDelay (Duration.ofSeconds(1)) atMost (Duration.ofSeconds(10)) untilAsserted {
             Mockito.verify(commandGateway, Mockito.times(1)).sendAndWait(
                 DeleteBillCommand(
                     billId = BillId(ULID.parseULID("01K9HSSXN6VYPGG5E10Q1TFAGF")),
-                )
+                ),
             )
         }
     }

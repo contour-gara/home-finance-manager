@@ -10,7 +10,7 @@ import ulid.ULID
 class UlidGeneratorImpl(
     private val financeCoreConfig: FinanceCoreConfig,
 ) : UlidGenerator {
-    val restClient:  RestClient by lazy {
+    val restClient: RestClient by lazy {
         RestClient
             .builder()
             .baseUrl(financeCoreConfig.ulidGeneratorBaseUrl)

@@ -22,7 +22,7 @@ object ExpensesRepositoryImpl : ExpensesRepository {
         year: Year,
         month: Month,
         payer: Payer,
-        category: Category
+        category: Category,
     ): Expenses? =
         ExpenseEventIdTable
             .innerJoin(otherTable = ExpensesYearTable, onColumn = { ExpenseEventIdTable.expenseEventId }, otherColumn = { ExpensesYearTable.lastEventId })
@@ -60,7 +60,7 @@ object ExpensesRepositoryImpl : ExpensesRepository {
 
     override fun findMonthlyExpenses(
         year: Year,
-        month: Month
+        month: Month,
     ): List<Expenses> =
         ExpenseEventIdTable
             .innerJoin(otherTable = ExpensesYearTable, onColumn = { ExpenseEventIdTable.expenseEventId }, otherColumn = { ExpensesYearTable.lastEventId })

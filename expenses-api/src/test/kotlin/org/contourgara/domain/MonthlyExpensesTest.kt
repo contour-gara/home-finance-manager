@@ -51,7 +51,7 @@ class MonthlyExpensesTest : FunSpec({
             values = mapOf(
                 Category.UTILITIES to Amount(value = 1000),
                 Category.RENT to Amount(value = 2500),
-            )
+            ),
         )
         actual shouldBe expected
     }
@@ -101,7 +101,7 @@ class MonthlyExpensesTest : FunSpec({
             values = mapOf(
                 Category.UTILITIES to Amount(value = 1000),
                 Category.RENT to Amount(value = 1500),
-            )
+            ),
         )
         actual shouldBe expected
     }
@@ -212,7 +212,7 @@ class MonthlyExpensesTest : FunSpec({
             values = mapOf(
                 Category.UTILITIES to Amount(value = 1000),
                 Category.RENT to Amount(value = 1500),
-            )
+            ),
         )
 
         // execute

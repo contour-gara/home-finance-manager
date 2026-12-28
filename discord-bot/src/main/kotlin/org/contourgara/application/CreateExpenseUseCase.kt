@@ -42,7 +42,7 @@ data class CreateExpenseParam(
                 payer = payer,
                 localDate = WrittenDate.of(year = year, month = month, day = day).complete(submittedOn = submittedOn),
                 memo = memo,
-            )
+            ),
         )
 }
 

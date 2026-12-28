@@ -39,6 +39,7 @@ object ShowBalanceFeature : KoinComponent {
                                     content = "リクエストが失敗したっピ"
                                     embed(it.value.toEmbedBuilder())
                                 }
+
                                 is Either.Right -> {
                                     content = "リクエストが成功したっピ"
                                 }
@@ -47,6 +48,7 @@ object ShowBalanceFeature : KoinComponent {
                     }
                     .let { Unit }
             }
+
             else -> interaction.deferPublicResponse().respond {
                 content = "${kord.getChannel(Snowflake(discordBotConfig.channelId))?.mention} で実行してっピ"
             }

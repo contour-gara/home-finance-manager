@@ -17,7 +17,7 @@ import kotlin.collections.first
 
 @OptIn(ExperimentalRaiseAccumulateApi::class)
 @ConsistentCopyVisibility
-data class DeleteBillRequest private constructor (
+data class DeleteBillRequest private constructor(
     private val billId: ULID,
     val registerBillMessageId: Snowflake,
 ) {

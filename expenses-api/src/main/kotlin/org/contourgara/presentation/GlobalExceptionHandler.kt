@@ -36,12 +36,14 @@ fun Application.configureGlobalExceptionHandler() {
                         message = e.toResponse(),
                     )
                 }
+
                 is SerializationException -> {
                     call.respond(
                         status = HttpStatusCode.BadRequest,
                         message = e.toResponse(),
                     )
                 }
+
                 else -> {
                     call.respond(
                         status = HttpStatusCode.BadRequest,

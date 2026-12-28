@@ -13,12 +13,6 @@ import dev.kord.gateway.PrivilegedIntent
 import dev.kord.rest.builder.interaction.integer
 import dev.kord.rest.builder.interaction.string
 import org.contourgara.DiscordBotConfig
-import org.contourgara.eventlistener.ExpenseFeature.openExpenseMemoModal
-import org.contourgara.eventlistener.ExpenseFeature.sendSelectParamMessage
-import org.contourgara.eventlistener.ExpenseFeature.submitCreateExpense
-import org.contourgara.eventlistener.ExpenseFeature.submitExpenseCategory
-import org.contourgara.eventlistener.ExpenseFeature.submitExpenseMemoModal
-import org.contourgara.eventlistener.ExpenseFeature.submitExpensePayer
 import org.contourgara.eventlistener.DeleteBillFeature.DELETE_BILL_BUTTON_ID
 import org.contourgara.eventlistener.DeleteBillFeature.DELETE_BILL_COMMAND_ARGUMENT
 import org.contourgara.eventlistener.DeleteBillFeature.DELETE_BILL_COMMAND_ARGUMENT_DESCRIPTION
@@ -26,8 +20,14 @@ import org.contourgara.eventlistener.DeleteBillFeature.DELETE_BILL_COMMAND_DESCR
 import org.contourgara.eventlistener.DeleteBillFeature.DELETE_BILL_COMMAND_NAME
 import org.contourgara.eventlistener.DeleteBillFeature.pushDeleteBillButton
 import org.contourgara.eventlistener.DeleteBillFeature.sendConfirmDeleteMessage
+import org.contourgara.eventlistener.ExpenseFeature.openExpenseMemoModal
 import org.contourgara.eventlistener.ExpenseFeature.sendConfirmDeleteExpenseMessage
+import org.contourgara.eventlistener.ExpenseFeature.sendSelectParamMessage
+import org.contourgara.eventlistener.ExpenseFeature.submitCreateExpense
 import org.contourgara.eventlistener.ExpenseFeature.submitDeleteExpense
+import org.contourgara.eventlistener.ExpenseFeature.submitExpenseCategory
+import org.contourgara.eventlistener.ExpenseFeature.submitExpenseMemoModal
+import org.contourgara.eventlistener.ExpenseFeature.submitExpensePayer
 import org.contourgara.eventlistener.RegisterBillFeature.REGISTER_BILL_COMMAND_DESCRIPTION
 import org.contourgara.eventlistener.RegisterBillFeature.REGISTER_BILL_COMMAND_NAME
 import org.contourgara.eventlistener.RegisterBillFeature.REGISTER_BILL_MODAL_ID
@@ -73,7 +73,7 @@ object DiscordEventListener : KoinComponent {
         kord.createGuildChatInputCommand(
             Snowflake(889318150615744523),
             TEST_MODAL_COMMAND_NAME,
-            TEST_MODAL_COMMAND_DESCRIPTION
+            TEST_MODAL_COMMAND_DESCRIPTION,
         )
 
         kord.createGuildChatInputCommand(

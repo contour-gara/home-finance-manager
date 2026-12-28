@@ -42,7 +42,6 @@ data class Bill(
 enum class User {
     GARA,
     YUKI,
-    ;
 }
 
 class UlidDeserializer : JsonDeserializer<ULID>() {

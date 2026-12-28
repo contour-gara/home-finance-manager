@@ -45,8 +45,8 @@ class ExpenseClientImplTest : FunSpec({
                     aResponse()
                         .withStatus(201)
                         .withHeader(HttpHeaders.CONTENT_TYPE, "application/json")
-                        .withBody("{\"expenseId\":\"01K5EZVS4SQ695EMPX61GM7KHW\",\"expenseEventId\":\"01KD27JEZQQY88RG18034YZHBV\"}")
-                )
+                        .withBody("{\"expenseId\":\"01K5EZVS4SQ695EMPX61GM7KHW\",\"expenseEventId\":\"01KD27JEZQQY88RG18034YZHBV\"}"),
+                ),
         )
 
         val expense = Expense(
@@ -89,8 +89,8 @@ class ExpenseClientImplTest : FunSpec({
                     aResponse()
                         .withStatus(200)
                         .withHeader(HttpHeaders.CONTENT_TYPE, "application/json")
-                        .withBody("{\"expenseEventId\":\"01KD27JEZQQY88RG18034YZHBV\"}")
-                )
+                        .withBody("{\"expenseEventId\":\"01KD27JEZQQY88RG18034YZHBV\"}"),
+                ),
         )
 
         val expenseId = ExpenseId(value = ULID.parseULID(ulidString = "01K5EZVS4SQ695EMPX61GM7KHW"))
@@ -122,8 +122,8 @@ class ExpenseClientImplTest : FunSpec({
             delete(urlPathEqualTo("/expense/01K5EZVS4SQ695EMPX61GM7KHW"))
                 .willReturn(
                     aResponse()
-                        .withStatus(404)
-                )
+                        .withStatus(404),
+                ),
         )
 
         val expenseId = ExpenseId(value = ULID.parseULID(ulidString = "01K5EZVS4SQ695EMPX61GM7KHW"))

@@ -24,7 +24,7 @@ class CreateExpenseUseCaseTest : KoinTest, FunSpec() {
         extensions(
             KoinExtension(DiscordBotModule().module()) {
                 mockkClass(type = it)
-            }
+            },
         )
 
         test("支出を登録できる") {

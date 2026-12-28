@@ -43,14 +43,14 @@ class RegisterBillResponseTest : StringSpec({
 
     "請求先の Snowflake ID を取得できる" {
         // setup
-        val GARA_ID = 703805458116509818
+        val garaId = 703805458116509818
         val sut = RegisterBillResponse.from(RegisterBillDto("ID", 1, "yuki", "gara", "test")).getOrNull()!!
 
         // execute
         val actual = sut.getBorrowerId()
 
         // assert
-        val expected = Snowflake(GARA_ID)
+        val expected = Snowflake(garaId)
         actual shouldBe expected
     }
 })

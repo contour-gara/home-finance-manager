@@ -24,5 +24,4 @@ class FormatAmountTest : FunSpec({
             actual shouldBe expected
         }
     }
-
 })

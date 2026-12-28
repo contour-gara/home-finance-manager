@@ -42,7 +42,7 @@ class ConsumerTest(
                     lender = UserParam.GARA,
                     borrower = UserParam.YUKI,
                     memo = "asdf",
-                )
+                ),
             )
         }
     }
@@ -52,11 +52,11 @@ class ConsumerTest(
         kafkaTemplate.send("delete-bill", "{\"billId\": \"01K9HSSXN6VYPGG5E10Q1TFAGF\"}")
 
         // execute & assert
-        await withPollDelay(Duration.ofSeconds(1))  atMost(Duration.ofSeconds(10)) untilAsserted {
+        await withPollDelay (Duration.ofSeconds(1)) atMost (Duration.ofSeconds(10)) untilAsserted {
             Mockito.verify(deleteBillUseCase, Mockito.times(1)).execute(
                 DeleteBillParam(
                     billId = ULID.parseULID("01K9HSSXN6VYPGG5E10Q1TFAGF"),
-                )
+                ),
             )
         }
     }

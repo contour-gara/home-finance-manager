@@ -28,7 +28,7 @@ class UlidGeneratorImplTest : KoinTest, FunSpec() {
 
         extensions(
             KoinExtension(DiscordBotModule().module()) { mockk<DiscordBotConfig>() },
-            WireMockListener(wireMockServer, ListenerMode.PER_SPEC)
+            WireMockListener(wireMockServer, ListenerMode.PER_SPEC),
         )
 
         context("ulid-sequencer から ULID を取得できる") {
@@ -50,7 +50,7 @@ class UlidGeneratorImplTest : KoinTest, FunSpec() {
 
                     wireMockServer.stubFor(
                         get(urlPathEqualTo("/next-ulid"))
-                            .willReturn(ok(ulid))
+                            .willReturn(ok(ulid)),
                     )
 
                     // execute

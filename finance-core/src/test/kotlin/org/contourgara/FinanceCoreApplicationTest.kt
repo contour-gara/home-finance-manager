@@ -12,7 +12,7 @@ import org.springframework.context.annotation.Import
 @SpringBootTest
 @Import(TestcontainersConfiguration::class)
 class FinanceCoreApplicationTest(val consumer: Consumer) : FunSpec({
-        test("context loads") {
-            consumer.shouldNotBeNull()
-        }
+    test("context loads") {
+        consumer.shouldNotBeNull()
+    }
 })

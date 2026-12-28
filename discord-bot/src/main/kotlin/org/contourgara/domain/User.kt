@@ -2,7 +2,8 @@ package org.contourgara.domain
 
 enum class User {
     GARA,
-    YUKI;
+    YUKI,
+    ;
 
     companion object {
         fun of(userName: String): User = entries.find { it.lowercaseName() == userName } ?: throw RuntimeException("ユーザーが存在しない: $userName")

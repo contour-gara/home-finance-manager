@@ -21,7 +21,7 @@ class RegisterBillUseCaseTest : KoinTest, StringSpec() {
         extensions(
             KoinExtension(DiscordBotModule().module()) {
                 mockkClass(it, relaxed = true)
-            }
+            },
         )
 
         "生成される ULID が 01K5EZVS4SQ695EMPX61GM7KHW の場合" {
@@ -45,7 +45,7 @@ class RegisterBillUseCaseTest : KoinTest, StringSpec() {
             val expected = RegisterBillDto("01K5EZVS4SQ695EMPX61GM7KHW", 1, "yuki", "gara", "memo")
             coVerify(exactly = 1) {
                 eventSendClient.registerBill(
-                    Bill.of(ulid, 1, "yuki", "gara", "memo")
+                    Bill.of(ulid, 1, "yuki", "gara", "memo"),
                 )
             }
             actual shouldBe expected
@@ -72,7 +72,7 @@ class RegisterBillUseCaseTest : KoinTest, StringSpec() {
             val expected = RegisterBillDto("01K5C11Z3TPPZ5H95MMTQV77RP", 1, "yuki", "gara", "memo")
             coVerify(exactly = 1) {
                 eventSendClient.registerBill(
-                    Bill.of(ulid, 1, "yuki", "gara", "memo")
+                    Bill.of(ulid, 1, "yuki", "gara", "memo"),
                 )
             }
             actual shouldBe expected

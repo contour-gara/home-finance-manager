@@ -15,8 +15,7 @@ class ShowBalanceUseCase(
 ) {
     fun execute(param: ShowBalanceParam) {
         queryGateway.query(param, Balance::class.java)
-            .thenCombine(queryGateway.query(param.reverse(), Balance::class.java)) {
-                result1, result2 ->
+            .thenCombine(queryGateway.query(param.reverse(), Balance::class.java)) { result1, result2 ->
                 Pair(
                     first = result1,
                     second = result2,

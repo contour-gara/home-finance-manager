@@ -41,5 +41,6 @@ enum class UserParam {
     GARA,
     YUKI,
     ;
+
     fun toModel(): User = User.valueOf(name)
 }

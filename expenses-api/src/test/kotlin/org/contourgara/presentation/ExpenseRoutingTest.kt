@@ -57,7 +57,8 @@ class ExpenseRoutingTest : FunSpec({
             // execute
             val actual = client.post("/expense") {
                 contentType(ContentType.Application.Json)
-                setBody("""
+                setBody(
+                    """
                     {
                       "amount": 1000,
                       "payer":"DIRECT_DEBIT",
@@ -65,12 +66,13 @@ class ExpenseRoutingTest : FunSpec({
                       "date":"2026-01-01",
                       "memo":"test"
                     }
-                """.trimIndent())
+                    """.trimIndent(),
+                )
             }
 
             // assert
             actual shouldHaveStatus 201
-            actual.bodyAsText() shouldBe  "{\"expenseId\":\"01K4MXEKC0PMTJ8FA055N4SH79\",\"expenseEventId\":\"01KD27JEZQQY88RG18034YZHBV\"}"
+            actual.bodyAsText() shouldBe "{\"expenseId\":\"01K4MXEKC0PMTJ8FA055N4SH79\",\"expenseEventId\":\"01KD27JEZQQY88RG18034YZHBV\"}"
         }
     }
 

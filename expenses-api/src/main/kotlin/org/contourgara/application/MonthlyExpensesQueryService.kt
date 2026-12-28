@@ -17,10 +17,13 @@ class MonthlyExpensesQueryService(
             expensesRepository
                 .findMonthlyExpenses(year = Year.of(value = year), month = Month.of(value = month))
                 .let {
-                    if (payer == null) MonthlyExpenses.from(expenses = it)
-                    else when (val result = Payer.of(value = payer)) {
-                        is Either.Right -> MonthlyExpenses.from(expenses = it, payer = result.value)
-                        is Either.Left -> throw result.value.toException()
+                    if (payer == null) {
+                        MonthlyExpenses.from(expenses = it)
+                    } else {
+                        when (val result = Payer.of(value = payer)) {
+                            is Either.Right -> MonthlyExpenses.from(expenses = it, payer = result.value)
+                            is Either.Left -> throw result.value.toException()
+                        }
                     }
                 }
                 .let { it.values.entries to it.totalAmount }

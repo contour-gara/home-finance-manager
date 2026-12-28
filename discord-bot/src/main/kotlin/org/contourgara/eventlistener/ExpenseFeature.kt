@@ -89,6 +89,7 @@ object ExpenseFeature : KoinComponent {
                                 content = it.message
                             }
                     }
+
             else ->
                 interaction
                     .deferPublicResponse()
@@ -113,6 +114,7 @@ object ExpenseFeature : KoinComponent {
                             .deferPublicResponse()
                             .respond(builder = it.toInteractionResponseModifyBuilder(channelId = discordBotConfig.channelId))
                     }
+
             else ->
                 interaction
                     .deferPublicResponse()
@@ -400,7 +402,7 @@ data class CreateExpenseResponse(
                 disabled = true
             }
         }
-        actionRow{
+        actionRow {
             stringSelect(customId = ExpenseFeature.SELECT_CATEGORY_ID) {
                 placeholder = ExpenseFeature.SELECT_CATEGORY_PLACEHOLDER
                 option(label = Category.RENT.label, value = Category.RENT.name)
@@ -415,7 +417,7 @@ data class CreateExpenseResponse(
                 disabled = true
             }
         }
-        actionRow{
+        actionRow {
             interactionButton(
                 customId = ExpenseFeature.MEMO_BUTTON_ID,
                 style = ButtonStyle.Secondary,
@@ -424,7 +426,7 @@ data class CreateExpenseResponse(
                 disabled = true
             }
         }
-        actionRow{
+        actionRow {
             interactionButton(
                 customId = ExpenseFeature.SUBMIT_BUTTON_ID,
                 style = ButtonStyle.Primary,
@@ -452,7 +454,6 @@ enum class Payer(
     GARA(label = "gara"),
     YUKI(label = "yuki"),
     DIRECT_DEBIT(label = "引き落とし"),
-    ;
 }
 
 enum class Category(
@@ -467,7 +468,6 @@ enum class Category(
     TRANSPORTATION(label = "交通費"),
     TRAVEL(label = "旅費"),
     OTHER(label = "その他"),
-    ;
 }
 
 data class DeleteExpenseRequest(

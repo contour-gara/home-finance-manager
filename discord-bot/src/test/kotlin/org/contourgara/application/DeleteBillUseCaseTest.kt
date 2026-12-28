@@ -15,12 +15,12 @@ import org.koin.test.mock.declareMock
 import ulid.ULID
 import kotlin.getValue
 
-class DeleteBillUseCaseTest :  KoinTest, FunSpec() {
+class DeleteBillUseCaseTest : KoinTest, FunSpec() {
     init {
         extensions(
             KoinExtension(DiscordBotModule().module()) {
                 mockkClass(it, relaxed = true)
-            }
+            },
         )
 
         test("削除トピックにレコードを送信する") {
@@ -39,7 +39,7 @@ class DeleteBillUseCaseTest :  KoinTest, FunSpec() {
             // assert
             coVerify(exactly = 1) {
                 eventSendClient.deleteBill(
-                    BillId(ulid)
+                    BillId(ulid),
                 )
             }
         }

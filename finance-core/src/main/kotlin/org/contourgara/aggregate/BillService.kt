@@ -21,7 +21,7 @@ class BillService(
             .findLatest(
                 lender = registerBillEvent.bill.lender,
                 borrower = registerBillEvent.bill.borrower,
-                )
+            )
             .register(
                 newId = ulidGenerator.nextUlid(),
                 deltaAmount = registerBillEvent.bill.amount,
@@ -35,7 +35,7 @@ class BillService(
                         eventId = id,
                         lender = registerBillEvent.bill.lender,
                         borrower = registerBillEvent.bill.borrower,
-                    )
+                    ),
                 )
             }
     }
@@ -60,7 +60,7 @@ class BillService(
                         eventId = id,
                         lender = deleteBillEvent.bill.lender,
                         borrower = deleteBillEvent.bill.borrower,
-                    )
+                    ),
                 )
             }
     }

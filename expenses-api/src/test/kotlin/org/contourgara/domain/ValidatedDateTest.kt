@@ -31,7 +31,7 @@ class ValidatedDateTest : FunSpec({
         InvalidYearTestCase(value = 0),
     ) { (value) ->
         // execute
-        val actual = ValidatedDate.of(value = LocalDate(year = value, month = 1, day = 1 ))
+        val actual = ValidatedDate.of(value = LocalDate(year = value, month = 1, day = 1))
 
         // assert
         assertSoftly {

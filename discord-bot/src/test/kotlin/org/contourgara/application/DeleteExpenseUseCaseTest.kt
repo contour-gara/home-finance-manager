@@ -18,7 +18,7 @@ class DeleteExpenseUseCaseTest : KoinTest, FunSpec() {
         extensions(
             KoinExtension(DiscordBotModule().module()) {
                 mockkClass(type = it)
-            }
+            },
         )
 
         test(name = "支出を削除できる") {

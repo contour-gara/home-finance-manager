@@ -46,7 +46,7 @@ class ConfigureExpensesRoutingTest : FunSpec({
 
             // assert
             actual shouldHaveStatus 200
-            actual.bodyAsText() shouldBe  "{\"breakdown\":{\"UTILITIES\":1000,\"RENT\":2500},\"total\":3500}"
+            actual.bodyAsText() shouldBe "{\"breakdown\":{\"UTILITIES\":1000,\"RENT\":2500},\"total\":3500}"
         }
     }
 
@@ -59,7 +59,7 @@ class ConfigureExpensesRoutingTest : FunSpec({
                     .execute(
                         year = 2026,
                         month = 1,
-                        payer = "DIRECT_DEBIT"
+                        payer = "DIRECT_DEBIT",
                     )
             } returns Pair(
                 first = mapOf(

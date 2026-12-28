@@ -59,6 +59,6 @@ data class CreateExpenseParam(
                 category = category,
                 date = date,
                 memo = memo,
-            )
+            ),
         )
 }

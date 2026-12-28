@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service
 
 @Service
 class BalanceQuery(
-    private val balanceRepository: BalanceRepository
+    private val balanceRepository: BalanceRepository,
 ) {
     @QueryHandler
     fun handle(param: ShowBalanceParam): Balance =

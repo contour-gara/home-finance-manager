@@ -7,12 +7,15 @@ data class MonthlyExpenses(
         fun from(expenses: List<Expenses>, payer: Payer? = null): MonthlyExpenses =
             expenses
                 .let {
-                    if (payer != null) it.filter { it.payer == payer }
-                    else it
+                    if (payer != null) {
+                        it.filter { it.payer == payer }
+                    } else {
+                        it
+                    }
                 }
                 .also {
                     require(
-                        value = expenses.distinctBy { it.year to it.month }.size in listOf(0, 1)
+                        value = expenses.distinctBy { it.year to it.month }.size in listOf(0, 1),
                     ) {
                         "異なる年月のデータがあります。"
                     }

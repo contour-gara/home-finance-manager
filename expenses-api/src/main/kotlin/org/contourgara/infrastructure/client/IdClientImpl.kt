@@ -48,8 +48,8 @@ class IdClientImpl(
         runBlocking {
             httpClient
                 .get(urlString = "/next-ulid")
-                    .bodyAsText()
-                    .let { ULID.parseULID(it) }
-                    .let { ExpenseEventId(value = it) }
+                .bodyAsText()
+                .let { ULID.parseULID(it) }
+                .let { ExpenseEventId(value = it) }
         }
 }

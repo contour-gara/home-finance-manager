@@ -8,10 +8,12 @@ import ulid.ULID
 
 class EnvironmentVariableTest : FunSpec({
     test("環境変数の学習用テスト (jvmArgs の指定が必要)") {
-        withEnvironment(mapOf(
-            "AAA" to "aaa",
-            "BBB" to "bbb",
-        )) {
+        withEnvironment(
+            mapOf(
+                "AAA" to "aaa",
+                "BBB" to "bbb",
+            ),
+        ) {
             // assert
             assertSoftly {
                 System.getenv("AAA") shouldBe "aaa"

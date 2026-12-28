@@ -18,7 +18,7 @@ import org.contourgara.eventlistener.RegisterBillValidation.validateMemo
 
 @OptIn(ExperimentalRaiseAccumulateApi::class)
 @ConsistentCopyVisibility
-data class RegisterBillResponse private constructor (
+data class RegisterBillResponse private constructor(
     private val billId: String,
     private val amount: Int,
     private val lender: User,

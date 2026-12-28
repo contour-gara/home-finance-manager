@@ -17,7 +17,7 @@ class ShowBalanceUseCaseTest : KoinTest, FunSpec() {
         extensions(
             KoinExtension(DiscordBotModule().module()) {
                 mockkClass(it, relaxed = true)
-            }
+            },
         )
 
         test("残高参照トピックにレコードを送信する") {

@@ -3,7 +3,7 @@ package org.contourgara
 import io.ktor.server.config.ApplicationConfig
 
 @ConsistentCopyVisibility
-data class AppConfig private constructor (
+data class AppConfig private constructor(
     val datasourceUrl: String,
     val datasourceUser: String,
     val datasourcePassword: String,

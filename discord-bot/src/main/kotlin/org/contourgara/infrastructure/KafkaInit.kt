@@ -59,7 +59,7 @@ object KafkaInit : KoinComponent {
         companion object {
             fun of(topicName: String) =
                 entries.find { it.topicName == topicName }
-                    ?: throw IllegalArgumentException("Unknown topic name: $topicName" )
+                    ?: throw IllegalArgumentException("Unknown topic name: $topicName")
         }
     }
 

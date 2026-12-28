@@ -21,7 +21,7 @@ fun Application.configureRouting(generateNextUlid: () -> ULID) {
             call.respondText(
                 nextUlidByStateful(
                     generateNextUlid = generateNextUlid,
-                ).toString()
+                ).toString(),
             )
         }
     }

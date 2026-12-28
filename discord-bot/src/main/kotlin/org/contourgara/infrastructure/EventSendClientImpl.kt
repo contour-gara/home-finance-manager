@@ -55,7 +55,7 @@ class EventSendClientImpl(
                         classDiscriminatorMode = ClassDiscriminatorMode.NONE
                         encodeDefaults = true
                         explicitNulls = false
-                    }
+                    },
                 )
             }
             defaultRequest {
@@ -108,17 +108,17 @@ class EventSendClientImpl(
         companion object {
             fun from(bill: Bill) = RecordRequest(
                 headers = null,
-                value = RecordValue.from(bill)
+                value = RecordValue.from(bill),
             )
 
             fun from(billId: BillId) = RecordRequest(
                 headers = null,
-                value = RecordValue.from(billId)
+                value = RecordValue.from(billId),
             )
 
             fun from(lender: User, borrower: User) = RecordRequest(
                 headers = null,
-                value = RecordValue.from(lender, borrower)
+                value = RecordValue.from(lender, borrower),
             )
 
             fun from(messageId: Snowflake, expense: Expense): RecordRequest = RecordRequest(
@@ -146,7 +146,7 @@ class EventSendClientImpl(
             fun of(name: String, value: String): RecordHeader =
                 RecordHeader(
                     name = name,
-                    value = value.toByteArray()
+                    value = value.toByteArray(),
                 )
         }
     }
@@ -158,15 +158,15 @@ class EventSendClientImpl(
     ) {
         companion object {
             fun from(bill: Bill) = RecordValue(
-                data = RecordData.RegisterBillData.from(bill)
+                data = RecordData.RegisterBillData.from(bill),
             )
 
             fun from(billId: BillId) = RecordValue(
-                data = RecordData.DeleteBillData.from(billId)
+                data = RecordData.DeleteBillData.from(billId),
             )
 
             fun from(lender: User, borrower: User) = RecordValue(
-                data = RecordData.ShowBalanceData.from(lender, borrower)
+                data = RecordData.ShowBalanceData.from(lender, borrower),
             )
 
             fun from(messageId: Snowflake, expense: Expense): RecordValue =

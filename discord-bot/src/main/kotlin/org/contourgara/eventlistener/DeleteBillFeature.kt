@@ -48,6 +48,7 @@ object DeleteBillFeature : KoinComponent {
                                     content = "請求情報の取得に失敗したっピ"
                                     embed(it.value.toEmbedBuilder())
                                 }
+
                                 is Either.Right -> {
                                     content = "削除する請求は ${kord.getMessageUrl(it.value.registerBillMessageId)} で間違いないっピか？"
                                     embed(it.value.toEmbedBuilder())
@@ -63,6 +64,7 @@ object DeleteBillFeature : KoinComponent {
                             }
                         }
                 }
+
                 else -> content = "${kord.getChannel(Snowflake(discordBotConfig.channelId))?.mention} で実行してっピ"
             }
         }
@@ -88,6 +90,7 @@ object DeleteBillFeature : KoinComponent {
                                 }
                             }
                         }
+
                     is Either.Right -> {
                         interaction.deferPublicMessageUpdate().edit {
                             content = "${kord.getMessageUrl(it.value.registerBillMessageId)} の請求が削除されたっピ"

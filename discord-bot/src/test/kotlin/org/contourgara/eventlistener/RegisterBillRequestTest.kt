@@ -8,12 +8,12 @@ import io.kotest.matchers.shouldBe
 import org.contourgara.application.RegisterBillParam
 
 class RegisterBillRequestTest : StringSpec({
-    val GARA_ID = 703805458116509818
-    val YUKI_ID = 889339009061507143
+    val garaId = 703805458116509818
+    val yukiId = 889339009061507143
 
     "インスタンス生成で、請求金額、請求者、請求先、メモが適切な場合、Right が返る" {
         // execute
-        val actual = RegisterBillRequest.of("1", YUKI_ID, GARA_ID, "test")
+        val actual = RegisterBillRequest.of("1", yukiId, garaId, "test")
 
         // assert
         actual.shouldBeRight()
@@ -21,7 +21,7 @@ class RegisterBillRequestTest : StringSpec({
 
     "Embed を生成できる" {
         // setup
-        val sut = RegisterBillRequest.of("1", YUKI_ID, GARA_ID, "test").getOrNull()!!
+        val sut = RegisterBillRequest.of("1", yukiId, garaId, "test").getOrNull()!!
 
         // execute
         val actual = EmbedBuilder().apply(sut.toEmbedBuilder()).toRequest()
@@ -40,7 +40,7 @@ class RegisterBillRequestTest : StringSpec({
 
     "Param を生成できる" {
         // setup
-        val sut = RegisterBillRequest.of("1", YUKI_ID, GARA_ID, "test").getOrNull()!!
+        val sut = RegisterBillRequest.of("1", yukiId, garaId, "test").getOrNull()!!
 
         // execute
         val actual = sut.toParam()

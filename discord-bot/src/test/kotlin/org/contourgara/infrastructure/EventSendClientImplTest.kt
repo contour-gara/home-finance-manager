@@ -55,8 +55,8 @@ class EventSendClientImplTest : KoinTest, FunSpec() {
                         aResponse()
                             .withStatus(200)
                             .withHeader(HttpHeaders.CONTENT_TYPE, "application/json")
-                            .withBody("{\"error_code\":200,\"cluster_id\":\"home_finance_manager_kafka\",\"topic_name\":\"register-bill\",\"partition_id\":0,\"offset\":0,\"timestamp\":\"2025-09-28T22:54:48.379Z\",\"value\":{\"type\":\"JSON\",\"size\":98}}")
-                    )
+                            .withBody("{\"error_code\":200,\"cluster_id\":\"home_finance_manager_kafka\",\"topic_name\":\"register-bill\",\"partition_id\":0,\"offset\":0,\"timestamp\":\"2025-09-28T22:54:48.379Z\",\"value\":{\"type\":\"JSON\",\"size\":98}}"),
+                    ),
             )
 
             val ulid = ULID.parseULID("01K67TC6S09JR3E305K7SQQ06B")
@@ -66,7 +66,7 @@ class EventSendClientImplTest : KoinTest, FunSpec() {
             // execute & assert
             shouldNotThrowAny {
                 sut.registerBill(
-                    Bill.of(ulid, 1, "gara", "yuki", "memo")
+                    Bill.of(ulid, 1, "gara", "yuki", "memo"),
                 )
             }
         }
@@ -86,8 +86,8 @@ class EventSendClientImplTest : KoinTest, FunSpec() {
                     .willReturn(
                         aResponse()
                             .withStatus(405)
-                            .withHeader(HttpHeaders.CONTENT_TYPE, "application/json")
-                    )
+                            .withHeader(HttpHeaders.CONTENT_TYPE, "application/json"),
+                    ),
             )
 
             val ulid = ULID.parseULID("01K67TC6S09JR3E305K7SQQ06B")
@@ -97,7 +97,7 @@ class EventSendClientImplTest : KoinTest, FunSpec() {
             // execute & assert
             shouldThrowExactly<RuntimeException> {
                 sut.registerBill(
-                    Bill.of(ulid, 1, "gara", "yuki", "memo")
+                    Bill.of(ulid, 1, "gara", "yuki", "memo"),
                 )
             }.message shouldBe "Bad Request"
         }
@@ -118,8 +118,8 @@ class EventSendClientImplTest : KoinTest, FunSpec() {
                         aResponse()
                             .withStatus(200)
                             .withHeader(HttpHeaders.CONTENT_TYPE, "application/json")
-                            .withBody("{\"error_code\":400,\"message\":\"Cannot deserialize value of type `byte[]` from String \\\"\\\": Unexpected end of base64-encoded String: base64 variant 'MIME-NO-LINEFEEDS' expects padding (one or more '=' characters) at the end. This Base64Variant might have been incorrectly configured\"}")
-                    )
+                            .withBody("{\"error_code\":400,\"message\":\"Cannot deserialize value of type `byte[]` from String \\\"\\\": Unexpected end of base64-encoded String: base64 variant 'MIME-NO-LINEFEEDS' expects padding (one or more '=' characters) at the end. This Base64Variant might have been incorrectly configured\"}"),
+                    ),
             )
 
             val ulid = ULID.parseULID("01K67TC6S09JR3E305K7SQQ06B")
@@ -129,7 +129,7 @@ class EventSendClientImplTest : KoinTest, FunSpec() {
             // execute & assert
             shouldThrowExactly<RuntimeException> {
                 sut.registerBill(
-                    Bill.of(ulid, 1, "gara", "yuki", "memo")
+                    Bill.of(ulid, 1, "gara", "yuki", "memo"),
                 )
             }.message shouldBe "Bad Request"
         }
@@ -150,8 +150,8 @@ class EventSendClientImplTest : KoinTest, FunSpec() {
                         aResponse()
                             .withStatus(200)
                             .withHeader(HttpHeaders.CONTENT_TYPE, "application/json")
-                            .withBody("{\"error_code\":200,\"cluster_id\":\"home_finance_manager_kafka\",\"topic_name\":\"delete-bill\",\"partition_id\":0,\"offset\":0,\"timestamp\":\"2025-09-28T22:54:48.379Z\",\"value\":{\"type\":\"JSON\",\"size\":98}}")
-                    )
+                            .withBody("{\"error_code\":200,\"cluster_id\":\"home_finance_manager_kafka\",\"topic_name\":\"delete-bill\",\"partition_id\":0,\"offset\":0,\"timestamp\":\"2025-09-28T22:54:48.379Z\",\"value\":{\"type\":\"JSON\",\"size\":98}}"),
+                    ),
             )
 
             val ulid = ULID.parseULID("01K67TC6S09JR3E305K7SQQ06B")
@@ -161,7 +161,7 @@ class EventSendClientImplTest : KoinTest, FunSpec() {
             // execute & assert
             shouldNotThrowAny {
                 sut.deleteBill(
-                    BillId(ulid)
+                    BillId(ulid),
                 )
             }
         }
@@ -181,8 +181,8 @@ class EventSendClientImplTest : KoinTest, FunSpec() {
                     .willReturn(
                         aResponse()
                             .withStatus(405)
-                            .withHeader(HttpHeaders.CONTENT_TYPE, "application/json")
-                    )
+                            .withHeader(HttpHeaders.CONTENT_TYPE, "application/json"),
+                    ),
             )
 
             val ulid = ULID.parseULID("01K67TC6S09JR3E305K7SQQ06B")
@@ -192,7 +192,7 @@ class EventSendClientImplTest : KoinTest, FunSpec() {
             // execute & assert
             shouldThrowExactly<RuntimeException> {
                 sut.deleteBill(
-                    BillId(ulid)
+                    BillId(ulid),
                 )
             }.message shouldBe "Bad Request"
         }
@@ -213,8 +213,8 @@ class EventSendClientImplTest : KoinTest, FunSpec() {
                         aResponse()
                             .withStatus(200)
                             .withHeader(HttpHeaders.CONTENT_TYPE, "application/json")
-                            .withBody("{\"error_code\":400,\"message\":\"Cannot deserialize value of type `byte[]` from String \\\"\\\": Unexpected end of base64-encoded String: base64 variant 'MIME-NO-LINEFEEDS' expects padding (one or more '=' characters) at the end. This Base64Variant might have been incorrectly configured\"}")
-                    )
+                            .withBody("{\"error_code\":400,\"message\":\"Cannot deserialize value of type `byte[]` from String \\\"\\\": Unexpected end of base64-encoded String: base64 variant 'MIME-NO-LINEFEEDS' expects padding (one or more '=' characters) at the end. This Base64Variant might have been incorrectly configured\"}"),
+                    ),
             )
 
             val ulid = ULID.parseULID("01K67TC6S09JR3E305K7SQQ06B")
@@ -224,7 +224,7 @@ class EventSendClientImplTest : KoinTest, FunSpec() {
             // execute & assert
             shouldThrowExactly<RuntimeException> {
                 sut.deleteBill(
-                    BillId(ulid)
+                    BillId(ulid),
                 )
             }.message shouldBe "Bad Request"
         }
@@ -245,8 +245,8 @@ class EventSendClientImplTest : KoinTest, FunSpec() {
                         aResponse()
                             .withStatus(200)
                             .withHeader(HttpHeaders.CONTENT_TYPE, "application/json")
-                            .withBody("{\"error_code\":200,\"cluster_id\":\"home_finance_manager_kafka\",\"topic_name\":\"delete-bill\",\"partition_id\":0,\"offset\":0,\"timestamp\":\"2025-09-28T22:54:48.379Z\",\"value\":{\"type\":\"JSON\",\"size\":98}}")
-                    )
+                            .withBody("{\"error_code\":200,\"cluster_id\":\"home_finance_manager_kafka\",\"topic_name\":\"delete-bill\",\"partition_id\":0,\"offset\":0,\"timestamp\":\"2025-09-28T22:54:48.379Z\",\"value\":{\"type\":\"JSON\",\"size\":98}}"),
+                    ),
             )
 
             val sut: EventSendClientImpl by inject()
@@ -272,8 +272,8 @@ class EventSendClientImplTest : KoinTest, FunSpec() {
                     .willReturn(
                         aResponse()
                             .withStatus(405)
-                            .withHeader(HttpHeaders.CONTENT_TYPE, "application/json")
-                    )
+                            .withHeader(HttpHeaders.CONTENT_TYPE, "application/json"),
+                    ),
             )
 
             val sut: EventSendClientImpl by inject()
@@ -300,8 +300,8 @@ class EventSendClientImplTest : KoinTest, FunSpec() {
                         aResponse()
                             .withStatus(200)
                             .withHeader(HttpHeaders.CONTENT_TYPE, "application/json")
-                            .withBody("{\"error_code\":400,\"message\":\"Cannot deserialize value of type `byte[]` from String \\\"\\\": Unexpected end of base64-encoded String: base64 variant 'MIME-NO-LINEFEEDS' expects padding (one or more '=' characters) at the end. This Base64Variant might have been incorrectly configured\"}")
-                    )
+                            .withBody("{\"error_code\":400,\"message\":\"Cannot deserialize value of type `byte[]` from String \\\"\\\": Unexpected end of base64-encoded String: base64 variant 'MIME-NO-LINEFEEDS' expects padding (one or more '=' characters) at the end. This Base64Variant might have been incorrectly configured\"}"),
+                    ),
             )
 
             val sut: EventSendClientImpl by inject()
@@ -329,8 +329,8 @@ class EventSendClientImplTest : KoinTest, FunSpec() {
                             aResponse()
                                 .withStatus(200)
                                 .withHeader(HttpHeaders.CONTENT_TYPE, "application/json")
-                                .withBody("{\"error_code\":200,\"cluster_id\":\"home_finance_manager_kafka\",\"topic_name\":\"expenses-api-messaging-bridge\",\"partition_id\":0,\"offset\":0,\"timestamp\":\"2025-09-28T22:54:48.379Z\",\"value\":{\"type\":\"JSON\",\"size\":98}}")
-                        )
+                                .withBody("{\"error_code\":200,\"cluster_id\":\"home_finance_manager_kafka\",\"topic_name\":\"expenses-api-messaging-bridge\",\"partition_id\":0,\"offset\":0,\"timestamp\":\"2025-09-28T22:54:48.379Z\",\"value\":{\"type\":\"JSON\",\"size\":98}}"),
+                        ),
                 )
 
                 val messageId = Snowflake(value = 1478034413110427842)
@@ -365,8 +365,8 @@ class EventSendClientImplTest : KoinTest, FunSpec() {
                         .willReturn(
                             aResponse()
                                 .withStatus(405)
-                                .withHeader(HttpHeaders.CONTENT_TYPE, "application/json")
-                        )
+                                .withHeader(HttpHeaders.CONTENT_TYPE, "application/json"),
+                        ),
                 )
 
                 val messageId = Snowflake(value = 1478034413110427842)
@@ -402,8 +402,8 @@ class EventSendClientImplTest : KoinTest, FunSpec() {
                             aResponse()
                                 .withStatus(200)
                                 .withHeader(HttpHeaders.CONTENT_TYPE, "application/json")
-                                .withBody("{\"error_code\":400,\"message\":\"Cannot deserialize value of type `byte[]` from String \\\"\\\": Unexpected end of base64-encoded String: base64 variant 'MIME-NO-LINEFEEDS' expects padding (one or more '=' characters) at the end. This Base64Variant might have been incorrectly configured\"}")
-                        )
+                                .withBody("{\"error_code\":400,\"message\":\"Cannot deserialize value of type `byte[]` from String \\\"\\\": Unexpected end of base64-encoded String: base64 variant 'MIME-NO-LINEFEEDS' expects padding (one or more '=' characters) at the end. This Base64Variant might have been incorrectly configured\"}"),
+                        ),
                 )
 
                 val messageId = Snowflake(value = 1478034413110427842)
@@ -440,8 +440,8 @@ class EventSendClientImplTest : KoinTest, FunSpec() {
                         aResponse()
                             .withStatus(200)
                             .withHeader(HttpHeaders.CONTENT_TYPE, "application/json")
-                            .withBody("{\"error_code\":200,\"cluster_id\":\"home_finance_manager_kafka\",\"topic_name\":\"expenses-api-messaging-bridge\",\"partition_id\":0,\"offset\":0,\"timestamp\":\"2025-09-28T22:54:48.379Z\",\"value\":{\"type\":\"JSON\",\"size\":98}}")
-                    )
+                            .withBody("{\"error_code\":200,\"cluster_id\":\"home_finance_manager_kafka\",\"topic_name\":\"expenses-api-messaging-bridge\",\"partition_id\":0,\"offset\":0,\"timestamp\":\"2025-09-28T22:54:48.379Z\",\"value\":{\"type\":\"JSON\",\"size\":98}}"),
+                    ),
             )
 
             val sut: EventSendClientImpl by inject()

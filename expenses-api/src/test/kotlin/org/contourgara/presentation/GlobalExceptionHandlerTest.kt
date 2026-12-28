@@ -39,19 +39,21 @@ class GlobalExceptionHandlerTest : FunSpec({
             // execute
             val actual = client.post("/expense") {
                 contentType(ContentType.Application.Json)
-                setBody("""
+                setBody(
+                    """
                     {
                       "amount": 1000,
                       "payer":"DIRECT_DEBIT",
                       "category":"RENT"
                     }
-                """.trimIndent())
+                    """.trimIndent(),
+                )
             }
 
             // assert
             actual shouldHaveStatus 400
             actual.bodyAsText() shouldBe
-                    """{"type":"kotlinx.serialization.MissingFieldException","title":"Missing Field Error","errors":[{"detail":"Missing required field: date"},{"detail":"Missing required field: memo"}]}"""
+                """{"type":"kotlinx.serialization.MissingFieldException","title":"Missing Field Error","errors":[{"detail":"Missing required field: date"},{"detail":"Missing required field: memo"}]}"""
         }
     }
 
@@ -72,7 +74,8 @@ class GlobalExceptionHandlerTest : FunSpec({
             // execute
             val actual = client.post("/expense") {
                 contentType(ContentType.Application.Json)
-                setBody("""
+                setBody(
+                    """
                     {
                       "amount": 1000,
                       "payer":"DIRECT_DEBIT",
@@ -81,13 +84,14 @@ class GlobalExceptionHandlerTest : FunSpec({
                       "memo":"test",
                       "test":"test
                     }
-                """.trimIndent())
+                    """.trimIndent(),
+                )
             }
 
             // assert
             actual shouldHaveStatus 400
             actual.bodyAsText() shouldBe
-                    """{"type":"kotlinx.serialization.json.JsonDecodingException","title":"Serialization Error","errors":[{"detail":"Unexpected JSON token at offset 110: Encountered an unknown key 'test' at path: $\nUse 'ignoreUnknownKeys = true' in 'Json {}' builder or '@JsonIgnoreUnknownKeys' annotation to ignore unknown keys.\nJSON input: {\n  \"amount\": 1000,\n  \"payer\":\"DIRECT_DEBIT\",\n  \"category\":\"RENT\",\n  \"date\":\"2026-01-01\",\n  \"memo\":\"test\",\n  \"test\":\"test\n}"}]}"""
+                """{"type":"kotlinx.serialization.json.JsonDecodingException","title":"Serialization Error","errors":[{"detail":"Unexpected JSON token at offset 110: Encountered an unknown key 'test' at path: $\nUse 'ignoreUnknownKeys = true' in 'Json {}' builder or '@JsonIgnoreUnknownKeys' annotation to ignore unknown keys.\nJSON input: {\n  \"amount\": 1000,\n  \"payer\":\"DIRECT_DEBIT\",\n  \"category\":\"RENT\",\n  \"date\":\"2026-01-01\",\n  \"memo\":\"test\",\n  \"test\":\"test\n}"}]}"""
         }
     }
 
@@ -96,11 +100,11 @@ class GlobalExceptionHandlerTest : FunSpec({
             // setup
             val deleteExpenseUseCase = mockk<DeleteExpenseUseCase>()
             val createExpenseUseCase = mockk<CreateExpenseUseCase>()
-            every { createExpenseUseCase.execute(any()) }throws
-                    ValidationException(
-                        title = "test",
-                        errors = listOf("test"),
-                    )
+            every { createExpenseUseCase.execute(any()) } throws
+                ValidationException(
+                    title = "test",
+                    errors = listOf("test"),
+                )
 
             application {
                 install(plugin = ContentNegotiation) {
@@ -113,7 +117,8 @@ class GlobalExceptionHandlerTest : FunSpec({
             // execute
             val actual = client.post("/expense") {
                 contentType(ContentType.Application.Json)
-                setBody("""
+                setBody(
+                    """
                     {
                       "amount": 1000,
                       "payer":"DIRECT_DEBIT",
@@ -121,13 +126,14 @@ class GlobalExceptionHandlerTest : FunSpec({
                       "date":"2026-01-01",
                       "memo":"test"
                     }
-                """.trimIndent())
+                    """.trimIndent(),
+                )
             }
 
             // assert
             actual shouldHaveStatus 400
             actual.bodyAsText() shouldBe
-                    """{"type":"org.contourgara.domain.ValidationException","title":"test","errors":[{"detail":"test"}]}"""
+                """{"type":"org.contourgara.domain.ValidationException","title":"test","errors":[{"detail":"test"}]}"""
         }
     }
 
@@ -152,7 +158,7 @@ class GlobalExceptionHandlerTest : FunSpec({
             // assert
             actual shouldHaveStatus 404
             actual.bodyAsText() shouldBe
-                    """{"type":"org.contourgara.domain.ExpenseNotFoundException","title":"test","errors":[{"detail":"test"}]}"""
+                """{"type":"org.contourgara.domain.ExpenseNotFoundException","title":"test","errors":[{"detail":"test"}]}"""
         }
     }
 
@@ -177,7 +183,7 @@ class GlobalExceptionHandlerTest : FunSpec({
             // assert
             actual shouldHaveStatus 400
             actual.bodyAsText() shouldBe
-                    """{"type":"org.contourgara.domain.ExpenseAlreadyDeletedException","title":"test","errors":[{"detail":"test"}]}"""
+                """{"type":"org.contourgara.domain.ExpenseAlreadyDeletedException","title":"test","errors":[{"detail":"test"}]}"""
         }
     }
 
@@ -199,7 +205,8 @@ class GlobalExceptionHandlerTest : FunSpec({
             // execute
             val actual = client.post("/expense") {
                 contentType(ContentType.Application.Json)
-                setBody("""
+                setBody(
+                    """
                     {
                       "amount": 1000,
                       "payer":"DIRECT_DEBIT",
@@ -207,13 +214,14 @@ class GlobalExceptionHandlerTest : FunSpec({
                       "date":"2026-01-01",
                       "memo":"test"
                     }
-                """.trimIndent())
+                    """.trimIndent(),
+                )
             }
 
             // assert
             actual shouldHaveStatus 500
             actual.bodyAsText() shouldBe
-                    """{"type":"java.lang.RuntimeException","title":"An unexpected error occurred","errors":[{"detail":"test"}]}"""
+                """{"type":"java.lang.RuntimeException","title":"An unexpected error occurred","errors":[{"detail":"test"}]}"""
         }
     }
 })

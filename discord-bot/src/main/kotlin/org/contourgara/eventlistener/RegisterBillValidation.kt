@@ -29,8 +29,8 @@ object RegisterBillValidation {
                 ensureOrAccumulate(
                     listOf(
                         User.GARA,
-                        User.YUKI
-                    ).contains(lender)
+                        User.YUKI,
+                    ).contains(lender),
                 ) { RegisterBillValidationError.LenderError.of(lender) }
             }
             Unit.right()
@@ -42,8 +42,8 @@ object RegisterBillValidation {
                 ensureOrAccumulate(
                     listOf(
                         User.GARA,
-                        User.YUKI
-                    ).contains(borrower)
+                        User.YUKI,
+                    ).contains(borrower),
                 ) { RegisterBillValidationError.BorrowerError.of(borrower) }
             }
             Unit.right()
@@ -53,7 +53,7 @@ object RegisterBillValidation {
         either {
             accumulate {
                 ensureOrAccumulate(
-                    lender != borrower
+                    lender != borrower,
                 ) { RegisterBillValidationError.LenderAndBorrowerError.of(lender, borrower) }
             }
             Unit.right()
@@ -126,7 +126,7 @@ object RegisterBillValidation {
         @ConsistentCopyVisibility
         data class AmountError private constructor(
             override val message: String,
-            override val dataPath: String = "amount"
+            override val dataPath: String = "amount",
         ) : RegisterBillValidationError {
             companion object {
                 fun of(inValidAmount: String): AmountError =
@@ -137,7 +137,7 @@ object RegisterBillValidation {
         @ConsistentCopyVisibility
         data class LenderError internal constructor(
             override val message: String,
-            override val dataPath: String = "lender"
+            override val dataPath: String = "lender",
         ) : RegisterBillValidationError {
             companion object {
                 fun of(inValidLender: User): LenderError =
@@ -148,7 +148,7 @@ object RegisterBillValidation {
         @ConsistentCopyVisibility
         data class BorrowerError internal constructor(
             override val message: String,
-            override val dataPath: String = "borrower"
+            override val dataPath: String = "borrower",
         ) : RegisterBillValidationError {
             companion object {
                 fun of(inValidBorrower: User): BorrowerError =
@@ -159,7 +159,7 @@ object RegisterBillValidation {
         @ConsistentCopyVisibility
         data class LenderAndBorrowerError internal constructor(
             override val message: String,
-            override val dataPath: String = "lender, borrower"
+            override val dataPath: String = "lender, borrower",
         ) : RegisterBillValidationError {
             companion object {
                 fun of(inValidLender: User, inValidBorrower: User): LenderAndBorrowerError =
@@ -170,7 +170,7 @@ object RegisterBillValidation {
         @ConsistentCopyVisibility
         data class MemoError internal constructor(
             override val message: String,
-            override val dataPath: String = "memo"
+            override val dataPath: String = "memo",
         ) : RegisterBillValidationError {
             companion object {
                 fun of(inValidMemo: String): MemoError = MemoError("メモは空文字や空白のみではならない: $inValidMemo")
@@ -180,7 +180,7 @@ object RegisterBillValidation {
         @ConsistentCopyVisibility
         data class EmbedDataTitleError internal constructor(
             override val message: String,
-            override val dataPath: String = "EmbedData.title"
+            override val dataPath: String = "EmbedData.title",
         ) : RegisterBillValidationError {
             companion object {
                 fun of(inValidTitle: String?): EmbedDataTitleError =
@@ -191,7 +191,7 @@ object RegisterBillValidation {
         @ConsistentCopyVisibility
         data class EmbedDataColorError internal constructor(
             override val message: String,
-            override val dataPath: String = "EmbedData.color"
+            override val dataPath: String = "EmbedData.color",
         ) : RegisterBillValidationError {
             companion object {
                 fun of(inValidColor: Color, validColor: String): EmbedDataColorError =
@@ -202,7 +202,7 @@ object RegisterBillValidation {
         @ConsistentCopyVisibility
         data class EmbedDataFieldNamesError internal constructor(
             override val message: String,
-            override val dataPath: String = "EmbedData.field.names"
+            override val dataPath: String = "EmbedData.field.names",
         ) : RegisterBillValidationError {
             companion object {
                 fun of(inValidEmbedDataFieldNames: List<String>, validEmbedDataFieldNames: List<String>): EmbedDataFieldNamesError =
@@ -213,7 +213,7 @@ object RegisterBillValidation {
         @ConsistentCopyVisibility
         data class EmbedDataFieldAmountFormatError internal constructor(
             override val message: String,
-            override val dataPath: String = "EmbedData.field.value"
+            override val dataPath: String = "EmbedData.field.value",
         ) : RegisterBillValidationError {
             companion object {
                 fun of(inValidFormatAmount: String): EmbedDataFieldAmountFormatError =

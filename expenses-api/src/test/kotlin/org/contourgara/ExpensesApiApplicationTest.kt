@@ -40,7 +40,7 @@ class ExpensesApiApplicationTest : FunSpec({
                 .inScenario("ulid")
                 .whenScenarioStateIs(Scenario.STARTED)
                 .willSetStateTo("next")
-                .willReturn(ok("01K4MXEKC0PMTJ8FA055N4SH79"))
+                .willReturn(ok("01K4MXEKC0PMTJ8FA055N4SH79")),
         )
     wireMockServer
         .stubFor(
@@ -48,7 +48,7 @@ class ExpensesApiApplicationTest : FunSpec({
                 .get(urlPathEqualTo("/next-ulid"))
                 .inScenario("ulid")
                 .whenScenarioStateIs("next")
-                .willReturn(ok("01KD27JEZQQY88RG18034YZHBV"))
+                .willReturn(ok("01KD27JEZQQY88RG18034YZHBV")),
         )
 
     test("health エンドポイントにアクセスすると、'Expenses API is running!' が取得できる") {
@@ -95,7 +95,8 @@ class ExpensesApiApplicationTest : FunSpec({
             // execute
             val actual = client.post("/expense") {
                 contentType(ContentType.Application.Json)
-                setBody("""
+                setBody(
+                    """
                     {
                       "amount": 1000,
                       "payer":"DIRECT_DEBIT",
@@ -103,7 +104,8 @@ class ExpensesApiApplicationTest : FunSpec({
                       "date":"2026-01-01",
                       "memo":"test"
                     }
-                """.trimIndent())
+                    """.trimIndent(),
+                )
             }
 
             // assert

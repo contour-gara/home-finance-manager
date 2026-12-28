@@ -73,7 +73,7 @@ class ExpensesRepositoryImplTest : FunSpec({
         val expensesAmountTable = assertDbConnection.table("expenses_amount").build()
 
         dbSetup(
-            to = DriverManagerDestination(mysql.jdbcUrl, mysql.username, mysql.password)
+            to = DriverManagerDestination(mysql.jdbcUrl, mysql.username, mysql.password),
         ) {
             insertInto("expense_event_id") {
                 columns("expense_event_id")
@@ -167,7 +167,7 @@ class ExpensesRepositoryImplTest : FunSpec({
         val expensesAmountTable = assertDbConnection.table("expenses_amount").build()
 
         dbSetup(
-            to = DriverManagerDestination(mysql.jdbcUrl, mysql.username, mysql.password)
+            to = DriverManagerDestination(mysql.jdbcUrl, mysql.username, mysql.password),
         ) {
             insertInto("expense_event_id") {
                 columns("expense_event_id")
@@ -231,7 +231,7 @@ class ExpensesRepositoryImplTest : FunSpec({
         val expensesAmountTable = assertDbConnection.table("expenses_amount").build()
 
         dbSetup(
-            to = DriverManagerDestination(mysql.jdbcUrl, mysql.username, mysql.password)
+            to = DriverManagerDestination(mysql.jdbcUrl, mysql.username, mysql.password),
         ) {
             insertInto("expense_event_id") {
                 columns("expense_event_id")

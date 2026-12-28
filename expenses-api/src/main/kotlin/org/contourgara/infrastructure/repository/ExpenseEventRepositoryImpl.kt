@@ -58,10 +58,10 @@ object ExpenseEventRepositoryImpl : ExpenseEventRepository {
                     ),
                 )
             } ?: Either.Left(
-                value = ExpenseNotFoundError(
-                    expenseId = expenseId.value.toString(),
-                ),
-            )
+            value = ExpenseNotFoundError(
+                expenseId = expenseId.value.toString(),
+            ),
+        )
 }
 
 private object ExpenseEventTable : Table("expense_event") {

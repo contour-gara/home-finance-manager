@@ -46,7 +46,7 @@ class ConsumerTest : FunSpec({
             ProducerConfig.BOOTSTRAP_SERVERS_CONFIG to confluentKafkaContainer.bootstrapServers,
             ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG to StringSerializer::class.java.name,
             ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG to StringSerializer::class.java.name,
-        )
+        ),
     )
 
     val createExpenseUseCase = mockk<CreateExpenseUseCase>()
@@ -92,14 +92,15 @@ class ConsumerTest : FunSpec({
                 listOf(
                     RecordHeader("event-type", "create".toByteArray()),
                 ),
-            )
+            ),
         ).get()
 
         // assert
-        await withPollDelay(Duration.ofSeconds(1)) atMost(Duration.ofSeconds(10)) untilAsserted {
+        await withPollDelay (Duration.ofSeconds(1)) atMost (Duration.ofSeconds(10)) untilAsserted {
             verify(exactly = 1) {
                 createExpenseUseCase
-                    .execute(param =
+                    .execute(
+                        param =
                         CreateExpenseParam(
                             messageId = "1477993825762017321",
                             amount = 1000,
@@ -107,7 +108,7 @@ class ConsumerTest : FunSpec({
                             category = "RENT",
                             date = LocalDate(year = 2026, month = 1, day = 1),
                             memo = "test",
-                        )
+                        ),
                     )
             }
             verify(exactly = 0) { deleteExpenseUseCase.execute(param = any()) }
@@ -125,11 +126,11 @@ class ConsumerTest : FunSpec({
                 listOf(
                     RecordHeader("event-type", "delete".toByteArray()),
                 ),
-            )
+            ),
         ).get()
 
         // assert
-        await withPollDelay(Duration.ofSeconds(1)) atMost(Duration.ofSeconds(10)) untilAsserted {
+        await withPollDelay (Duration.ofSeconds(1)) atMost (Duration.ofSeconds(10)) untilAsserted {
             verify(exactly = 0) { createExpenseUseCase.execute(param = any()) }
             verify(exactly = 1) { deleteExpenseUseCase.execute(param = DeleteExpenseParam(createMessageId = "1477993825762017321", deleteMessageId = "1")) }
         }
@@ -140,7 +141,7 @@ class ConsumerTest : FunSpec({
         producer.send(ProducerRecord("expenses-api-messaging-bridge", "key", "{\"billId\": \"01K9HSSXN6VYPGG5E10Q1TFAGF\"}")).get()
 
         // assert
-        await withPollDelay(Duration.ofSeconds(1)) atMost(Duration.ofSeconds(10)) untilAsserted {
+        await withPollDelay (Duration.ofSeconds(1)) atMost (Duration.ofSeconds(10)) untilAsserted {
             verify(exactly = 0) { createExpenseUseCase.execute(param = any()) }
             verify(exactly = 0) { deleteExpenseUseCase.execute(param = any()) }
         }

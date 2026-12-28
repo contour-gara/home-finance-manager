@@ -25,7 +25,6 @@ value class ExpenseId(val value: ULID) {
                 }
                 ExpenseId(value = value)
             }
-
     }
 
     constructor(value: String) : this(value = ULID.parseULID(ulidString = value))

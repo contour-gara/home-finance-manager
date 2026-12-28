@@ -5,6 +5,7 @@ import arrow.core.raise.ExperimentalRaiseAccumulateApi
 import arrow.core.raise.accumulate
 import arrow.core.raise.either
 
+@Suppress("ktlint:standard:enum-entry-name-case")
 @OptIn(ExperimentalRaiseAccumulateApi::class)
 enum class Year(val value: Int) {
     _2026(value = 2026),

@@ -39,6 +39,7 @@ class CreateExpenseUseCase(
                 }.let {
                     when (it) {
                         is Either.Left -> throw it.value.toException()
+
                         is Either.Right -> CreateExpenseDto.of(
                             expenseId = it.value.first.expenseId,
                             expenseEventId = it.value.second.expenseEventId,

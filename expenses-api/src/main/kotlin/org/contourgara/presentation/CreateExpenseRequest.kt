@@ -19,5 +19,5 @@ data class CreateExpenseRequest(
             category = category,
             date = date,
             memo = memo,
-    )
+        )
 }

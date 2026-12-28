@@ -43,7 +43,7 @@ class BillServiceTest(
             .withDataSetConfig(DataSetConfig("bill-before-register.yaml"))
         RiderDSL.DBUnitConfigDSL
             .withDBUnitConfig(
-                DBUnitConfig().caseInsensitiveStrategy(Orthography.LOWERCASE)
+                DBUnitConfig().caseInsensitiveStrategy(Orthography.LOWERCASE),
             )
             .createDataSet()
         Mockito.`when`(ulidGenerator.nextUlid()).thenReturn(ULID.parseULID("01KA0000000000000000000000"))
