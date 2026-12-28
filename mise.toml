@@ -1,9 +1,11 @@
 [tools]
+arbitre = "3.2.0"
 "github:mizchi/actrun" = "0.32.0"
 gradle = "9.8.2"
 java = "corretto-25.0.4.10.1"
 mysql = "8.0.46"
 node = "26.12.1"
+shellcheck = "0.12.0"
 
 [env]
 BOT_TOKEN = ""
