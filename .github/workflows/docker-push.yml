@@ -115,7 +115,7 @@ jobs:
             git tag "$MODULE-$TAG_NAME"
             git push origin "$MODULE-$TAG_NAME"
           done
-          echo "tag-name=$TAG_NAME" >> $GITHUB_OUTPUT
+          echo "tag-name=$TAG_NAME" >> "$GITHUB_OUTPUT"
 
   build_and_push_docker_image:
     needs:
