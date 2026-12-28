@@ -18,6 +18,30 @@ permissions:
   contents: read
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+      - name: mise install
+        uses: jdx/mise-action@v5.7.1
+        with:
+          install_args: arbitre betterleaks gh-actions-lock gradle hk java node shellcheck
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6.5.0
+      - name: Cache npm
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('expenses-api/frontend/package-lock.json') }}
+          restore-keys: npm-${{ runner.os }}-
+      - name: Run install dependencies
+        working-directory: ./expenses-api/frontend
+        run: npm ci
+      - name: Run lint
+        run: hk check --all
+
   unit-test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
