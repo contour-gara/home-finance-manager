@@ -36,7 +36,6 @@ class CreateExpenseUseCase(
                     action1 = { param.toModel(expenseId = idClient.nextExpensesId().value.toString()).bindNel() },
                     action2 = { param.toIdempotencyKey().bindNel() },
                 ) { expense, idempotencyKey ->
-                    // TODO: Expenses の重複確認
                     idempotencyKey
                         ?.let { findCreated(expense = expense, idempotencyKey = it).bind() }
                         ?: create(expense = expense, idempotencyKey = idempotencyKey)

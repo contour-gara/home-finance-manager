@@ -77,3 +77,12 @@ INNER JOIN expenses_payer ep ON ey.last_event_id = ep.last_event_id
 INNER JOIN expenses_category ec ON ey.last_event_id = ec.last_event_id
 INNER JOIN expenses_amount ea ON ey.last_event_id = ea.last_event_id;
 ```
+
+#### idempotency key
+
+```sql
+SELECT
+    ik.idempotency_key,
+    ik.expense_id
+FROM idempotency_key ik;
+```
