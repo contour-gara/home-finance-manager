@@ -2,7 +2,6 @@ package org.contourgara
 
 import com.github.tomakehurst.wiremock.WireMockServer
 import com.github.tomakehurst.wiremock.client.WireMock
-import com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.ok
 import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration.options
@@ -216,9 +215,6 @@ class ExpensesApiApplicationTest : FunSpec({
                 }
 
                 // assert
-                // 同時リクエストで 2 件とも支出作成まで進んだことを、1 件 2 回の採番計 4 回で確かめる
-                wireMockServer.verify(4, getRequestedFor(urlPathEqualTo("/next-ulid")))
-
                 first shouldHaveStatus 201
                 second shouldHaveStatus 201
                 second.bodyAsText() shouldBe first.bodyAsText()

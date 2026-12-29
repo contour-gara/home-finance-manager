@@ -1,16 +1,15 @@
 package org.contourgara.application
 
 import arrow.core.EitherNel
-import arrow.core.flatMap
 import arrow.core.getOrElse
 import arrow.core.nonEmptyListOf
 import arrow.core.raise.either
 import arrow.core.raise.ensure
+import arrow.core.raise.zipOrAccumulate
 import org.contourgara.domain.Error
 import org.contourgara.domain.EventCategory
 import org.contourgara.domain.Expense
 import org.contourgara.domain.ExpenseEvent
-import org.contourgara.domain.ExpenseEventId
 import org.contourgara.domain.Expenses
 import org.contourgara.domain.IdempotencyKey
 import org.contourgara.domain.IdempotencyKeyReusedError
@@ -31,65 +30,48 @@ class CreateExpenseUseCase(
 ) {
     fun execute(param: CreateExpenseParam): CreateExpenseDto =
         transaction {
-            param
-                .idempotencyKey
-                ?.let { IdempotencyKey.of(value = it) }
-                ?.flatMap { createOnce(param = param, idempotencyKey = it) }
-                .let { it ?: create(param = param) }
+            either {
+                zipOrAccumulate(
+                    action1 = { param.toModel(expenseId = idClient.nextExpensesId().value.toString()).bindNel() },
+                    action2 = { param.toIdempotencyKey().bindNel() },
+                ) { expense, idempotencyKey ->
+                    // TODO: Expenses の重複確認
+                    idempotencyKey
+                        ?.let { findCreated(expense = expense, idempotencyKey = it).bind() }
+                        ?: create(expense = expense, idempotencyKey = idempotencyKey)
+                }
+            }
                 .getOrElse { throw it.toException() }
+                .let { CreateExpenseDto.of(expenseId = it.expenseId, expenseEventId = it.expenseEventId) }
+        }
+
+    private fun findCreated(expense: Expense, idempotencyKey: IdempotencyKey): EitherNel<Error, ExpenseEvent?> =
+        either {
+            idempotencyKeyRepository
+                .findExpenseEvent(idempotencyKey = idempotencyKey)
+                ?.also {
+                    ensure(condition = expense.copy(expenseId = it.expenseId) == expenseRepository.findById(expenseId = it.expenseId)) {
+                        nonEmptyListOf(IdempotencyKeyReusedError(idempotencyKey = idempotencyKey.value))
+                    }
+                }
         }
 
     // 同じ冪等キーの同時リクエストは後の保存が主キー重複で失敗し、transaction の再実行で検索からやり直して先に保存された結果を返す
-    private fun createOnce(param: CreateExpenseParam, idempotencyKey: IdempotencyKey): EitherNel<Error, CreateExpenseDto> =
-        idempotencyKeyRepository
-            .findExpenseEvent(idempotencyKey = idempotencyKey)
-            ?.let { findCreated(param = param, idempotencyKey = idempotencyKey, expenseEvent = it) }
-            ?: create(param = param)
-                .onRight {
-                    idempotencyKeyRepository.save(
-                        idempotencyKey = idempotencyKey,
-                        expenseEventId = ExpenseEventId(value = it.expenseEventId),
-                    )
-                }
-
-    private fun findCreated(
-        param: CreateExpenseParam,
-        idempotencyKey: IdempotencyKey,
-        expenseEvent: ExpenseEvent,
-    ): EitherNel<Error, CreateExpenseDto> =
-        param
-            .toModel(expenseId = expenseEvent.expenseId.value.toString())
-            .flatMap {
-                either {
-                    ensure(condition = it == expenseRepository.findById(expenseId = expenseEvent.expenseId)) {
-                        nonEmptyListOf(IdempotencyKeyReusedError(idempotencyKey = idempotencyKey.value))
-                    }
-                    CreateExpenseDto.of(expenseId = expenseEvent.expenseId, expenseEventId = expenseEvent.expenseEventId)
-                }
-            }
-
-    private fun create(param: CreateExpenseParam): EitherNel<Error, CreateExpenseDto> =
-        param
-            .toModel(expenseId = idClient.nextExpensesId().value.toString())
-            // TODO: Expenses の重複確認
-            .map {
-                Pair(
-                    first = expenseRepository.create(it),
-                    second = expenseEventRepository.save(
-                        ExpenseEvent(
-                            expenseEventId = idClient.nextExpensesEventId(),
-                            expenseId = it.expenseId,
-                            eventCategory = EventCategory.CREATE,
-                        ),
+    private fun create(expense: Expense, idempotencyKey: IdempotencyKey?): ExpenseEvent =
+        expenseRepository
+            .create(expense)
+            .let {
+                expenseEventRepository.save(
+                    ExpenseEvent(
+                        expenseEventId = idClient.nextExpensesEventId(),
+                        expenseId = it.expenseId,
+                        eventCategory = EventCategory.CREATE,
                     ),
                 )
-            }.onRight { (expense, expenseEvent) ->
-                findAndUpdateExpenses(expense = expense, expenseEvent = expenseEvent)
-            }.map { (expense, expenseEvent) ->
-                CreateExpenseDto.of(
-                    expenseId = expense.expenseId,
-                    expenseEventId = expenseEvent.expenseEventId,
-                )
+            }
+            .also { findAndUpdateExpenses(expense = expense, expenseEvent = it) }
+            .also { expenseEvent ->
+                idempotencyKey?.let { idempotencyKeyRepository.save(idempotencyKey = it, expenseEventId = expenseEvent.expenseEventId) }
             }
 
     private fun findAndUpdateExpenses(expense: Expense, expenseEvent: ExpenseEvent): Expenses =

@@ -282,12 +282,15 @@ class CreateExpenseUseCaseTest : FunSpec({
             val expenseRepository = mockk<ExpenseRepository>()
             every { expenseRepository.findById(expenseId = expenseId) } returns expense
 
+            val idClient = mockk<IdClient>()
+            every { idClient.nextExpensesId() } returns ExpenseId(ULID.parseULID("01K4MXEKC0PMTJ8FA055N4SH80"))
+
             val idempotencyKeyRepository = mockk<IdempotencyKeyRepository>()
             every { idempotencyKeyRepository.findExpenseEvent(idempotencyKey = idempotencyKey) } returns expenseEvent
 
             val sut = CreateExpenseUseCase(
                 expenseRepository = expenseRepository,
-                idClient = mockk<IdClient>(),
+                idClient = idClient,
                 expenseEventRepository = mockk<ExpenseEventRepository>(),
                 expensesRepository = mockk<ExpensesRepository>(),
                 idempotencyKeyRepository = idempotencyKeyRepository,
@@ -309,12 +312,15 @@ class CreateExpenseUseCaseTest : FunSpec({
             val expenseRepository = mockk<ExpenseRepository>()
             every { expenseRepository.findById(expenseId = expenseId) } returns expense.copy(amount = Amount(value = 500))
 
+            val idClient = mockk<IdClient>()
+            every { idClient.nextExpensesId() } returns ExpenseId(ULID.parseULID("01K4MXEKC0PMTJ8FA055N4SH80"))
+
             val idempotencyKeyRepository = mockk<IdempotencyKeyRepository>()
             every { idempotencyKeyRepository.findExpenseEvent(idempotencyKey = idempotencyKey) } returns expenseEvent
 
             val sut = CreateExpenseUseCase(
                 expenseRepository = expenseRepository,
-                idClient = mockk<IdClient>(),
+                idClient = idClient,
                 expenseEventRepository = mockk<ExpenseEventRepository>(),
                 expensesRepository = mockk<ExpensesRepository>(),
                 idempotencyKeyRepository = idempotencyKeyRepository,
@@ -328,9 +334,12 @@ class CreateExpenseUseCaseTest : FunSpec({
 
         test("支出作成メソッドが、冪等キーが不正な場合は支出を作成せず、例外を投げる") {
             // setup
+            val idClient = mockk<IdClient>()
+            every { idClient.nextExpensesId() } returns expenseId
+
             val sut = CreateExpenseUseCase(
                 expenseRepository = mockk<ExpenseRepository>(),
-                idClient = mockk<IdClient>(),
+                idClient = idClient,
                 expenseEventRepository = mockk<ExpenseEventRepository>(),
                 expensesRepository = mockk<ExpensesRepository>(),
                 idempotencyKeyRepository = mockk<IdempotencyKeyRepository>(),

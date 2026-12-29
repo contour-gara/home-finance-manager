@@ -1,9 +1,11 @@
 package org.contourgara.application
 
 import arrow.core.EitherNel
+import arrow.core.right
 import kotlinx.datetime.LocalDate
 import org.contourgara.domain.Error
 import org.contourgara.domain.Expense
+import org.contourgara.domain.IdempotencyKey
 
 data class CreateExpenseParam(
     private val amount: Int,
@@ -11,7 +13,7 @@ data class CreateExpenseParam(
     private val category: String,
     private val date: LocalDate,
     private val memo: String,
-    val idempotencyKey: String? = null,
+    private val idempotencyKey: String? = null,
 ) {
     fun toModel(expenseId: String): EitherNel<Error, Expense> =
         Expense.of(
@@ -22,4 +24,9 @@ data class CreateExpenseParam(
             date = date,
             memo = memo,
         )
+
+    fun toIdempotencyKey(): EitherNel<Error, IdempotencyKey?> =
+        idempotencyKey
+            ?.let { IdempotencyKey.of(value = it) }
+            ?: null.right()
 }
