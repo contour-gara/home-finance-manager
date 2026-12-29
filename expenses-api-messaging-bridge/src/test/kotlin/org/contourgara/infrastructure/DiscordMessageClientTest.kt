@@ -43,7 +43,7 @@ class DiscordMessageClientTest : FunSpec({
     fun sentBody(): String =
         request.captured.body!!.let { Json.encodeToString(serializer = it.strategy, value = it.body) }
 
-    test("支出の登録の成功を返信する") {
+    test("支出の登録の成功を返信する。返信先のメッセージがない場合も投稿する") {
         // execute
         sut.replySuccessCreateExpense(
             messageId = messageId,
@@ -53,7 +53,7 @@ class DiscordMessageClientTest : FunSpec({
 
         // assert
         sentBody() shouldBe
-            """{"content":"支出を登録したっピ！","embeds":[{"title":"詳細っピ","type":"embed","color":65280,"fields":[{"name":"支出 ID","value":"01K4MXEKC0PMTJ8FA055N4SH79"},{"name":"イベント ID","value":"01KD27JEZQQY88RG18034YZHBV"}]}],"message_reference":{"message_id":1478034413110427842}}"""
+            """{"content":"支出を登録したっピ！","embeds":[{"title":"詳細っピ","type":"embed","color":65280,"fields":[{"name":"支出 ID","value":"01K4MXEKC0PMTJ8FA055N4SH79"},{"name":"イベント ID","value":"01KD27JEZQQY88RG18034YZHBV"}]}],"message_reference":{"message_id":1478034413110427842,"fail_if_not_exists":false}}"""
     }
 
     test("支出の登録の失敗を、理由を付けて返信する") {
@@ -62,7 +62,7 @@ class DiscordMessageClientTest : FunSpec({
 
         // assert
         sentBody() shouldBe
-            """{"content":"支出の登録に失敗したっピ","embeds":[{"title":"理由っピ","type":"embed","description":"test","color":16711680}],"message_reference":{"message_id":1478034413110427842}}"""
+            """{"content":"支出の登録に失敗したっピ","embeds":[{"title":"理由っピ","type":"embed","description":"test","color":16711680}],"message_reference":{"message_id":1478034413110427842,"fail_if_not_exists":false}}"""
     }
 
     test("支出の削除の失敗を、理由を付けて返信する") {
@@ -71,6 +71,6 @@ class DiscordMessageClientTest : FunSpec({
 
         // assert
         sentBody() shouldBe
-            """{"content":"支出の削除に失敗したっピ","embeds":[{"title":"理由っピ","type":"embed","description":"test","color":16711680}],"message_reference":{"message_id":1478034413110427842}}"""
+            """{"content":"支出の削除に失敗したっピ","embeds":[{"title":"理由っピ","type":"embed","description":"test","color":16711680}],"message_reference":{"message_id":1478034413110427842,"fail_if_not_exists":false}}"""
     }
 })

@@ -88,6 +88,7 @@ class DiscordMessageClient(
                 .channel
                 .createMessage(channelId = Snowflake(value = expensesApiMessagingBridgeConfig.discordChannelId)) {
                     messageReference = messageId.value
+                    failIfNotExists = false
                     content = messageContent
                     embed(builder = detail)
                 }
