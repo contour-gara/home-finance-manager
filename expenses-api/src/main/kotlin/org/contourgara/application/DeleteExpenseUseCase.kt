@@ -3,6 +3,8 @@ package org.contourgara.application
 import arrow.core.Either
 import arrow.core.flatMap
 import arrow.core.toEitherNel
+import org.contourgara.domain.EventCategory
+import org.contourgara.domain.ExpenseEvent
 import org.contourgara.domain.ExpenseId
 import org.contourgara.domain.infrastructure.ExpenseEventRepository
 import org.contourgara.domain.infrastructure.ExpenseRepository
@@ -27,31 +29,11 @@ class DeleteExpenseUseCase(
                         .findByExpenseId(expenseId = it)
                         .toEitherNel()
                 }
-                .flatMap {
-                    it
-                        .delete(
-                            deleteEventId = idClient.nextExpensesEventId(),
-                        )
-                        .toEitherNel()
-                }
                 .map {
-                    expenseEventRepository.save(expenseEvent = it)
-                }
-                .onRight { (expenseEventId, expenseId, eventCategory) ->
-                    expenseRepository
-                        .findById(expenseId = expenseId)
-                        ?. let { expense ->
-                            expensesRepository.findLatestExpenses(
-                                year = expense.date.year,
-                                month = expense.date.month,
-                                payer = expense.payer,
-                                category = expense.category,
-                            )
-                                ?.deleteExpense(expense = expense, deleteEventId = expenseEventId)
-                        }
-                        ?. let { expenses ->
-                            expensesRepository.save(expenses = expenses)
-                        }
+                    when (it.eventCategory) {
+                        EventCategory.CREATE -> delete(expenseEvent = it)
+                        EventCategory.DELETE -> it
+                    }
                 }
                 .let {
                     when (it) {
@@ -60,4 +42,23 @@ class DeleteExpenseUseCase(
                     }
                 }
         }
+
+    private fun delete(expenseEvent: ExpenseEvent): ExpenseEvent =
+        expenseEvent
+            .delete(deleteEventId = idClient.nextExpensesEventId())
+            .let { expenseEventRepository.save(expenseEvent = it) }
+            .also { (expenseEventId, expenseId, _) ->
+                expenseRepository
+                    .findById(expenseId = expenseId)
+                    ?.let { expense ->
+                        expensesRepository.findLatestExpenses(
+                            year = expense.date.year,
+                            month = expense.date.month,
+                            payer = expense.payer,
+                            category = expense.category,
+                        )
+                            ?.deleteExpense(expense = expense, deleteEventId = expenseEventId)
+                    }
+                    ?.let { expensesRepository.save(expenses = it) }
+            }
 }

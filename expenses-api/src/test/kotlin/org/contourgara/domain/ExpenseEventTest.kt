@@ -1,15 +1,12 @@
 package org.contourgara.domain
 
-import io.kotest.assertions.arrow.core.shouldBeLeft
-import io.kotest.assertions.arrow.core.shouldBeRight
-import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.throwables.shouldThrowExactly
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import ulid.ULID
 
 class ExpenseEventTest : FunSpec({
-    test("削除済みの支出を削除しようとした場合、ExpenseAlreadyDeletedError が返る") {
+    test("削除済みの支出を削除しようとした場合、IllegalArgumentException が投げられる") {
         // setup
         val expenseEvent = ExpenseEvent(
             expenseEventId = ExpenseEventId(value = ULID.parseULID("01KD27JEZQQY88RG18034YZHBV")),
@@ -19,17 +16,10 @@ class ExpenseEventTest : FunSpec({
 
         val deleteEventId = ExpenseEventId(value = ULID.parseULID("01KDHVD5XTTR9XR4ZAFSSETGXS"))
 
-        // execute
-        val actual = expenseEvent.delete(deleteEventId = deleteEventId)
-
-        // assert
-        val expected = ExpenseAlreadyDeletedError(
-            expenseId = "01K4MXEKC0PMTJ8FA055N4SH79",
-        )
-        assertSoftly {
-            actual.shouldBeLeft()
-            actual.value shouldBe expected
-        }
+        // execute & assert
+        shouldThrowExactly<IllegalArgumentException> {
+            expenseEvent.delete(deleteEventId = deleteEventId)
+        }.message shouldBe "eventCategory must be CREATE: eventCategory = DELETE"
     }
 
     test("作成イベント ID よりも古い削除イベント ID で削除しようとした場合、IllegalArgumentException が投げれれる") {
@@ -67,9 +57,6 @@ class ExpenseEventTest : FunSpec({
             expenseId = ExpenseId(value = "01K4MXEKC0PMTJ8FA055N4SH79"),
             eventCategory = EventCategory.DELETE,
         )
-        assertSoftly {
-            actual.shouldBeRight()
-            actual.value shouldBe expected
-        }
+        actual shouldBe expected
     }
 })

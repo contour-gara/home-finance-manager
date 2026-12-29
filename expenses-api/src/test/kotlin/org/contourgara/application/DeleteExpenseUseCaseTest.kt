@@ -11,7 +11,6 @@ import org.contourgara.domain.Amount
 import org.contourgara.domain.Category
 import org.contourgara.domain.EventCategory
 import org.contourgara.domain.Expense
-import org.contourgara.domain.ExpenseAlreadyDeletedException
 import org.contourgara.domain.ExpenseEvent
 import org.contourgara.domain.ExpenseEventId
 import org.contourgara.domain.ExpenseId
@@ -127,7 +126,7 @@ class DeleteExpenseUseCaseTest : FunSpec({
         }.message shouldBe "Expense was not found: [The expense with the given ID was not found.: expenseId = 01K4MXEKC0PMTJ8FA055N4SH79]"
     }
 
-    test("支出削除メソッドが、支出イベントが削除済みの場合、ExpenseAlreadyDeletedException を投げる") {
+    test("支出削除メソッドが、支出イベントが削除済みの場合、何も保存せず、最初の削除イベントの ULID を返す") {
         // setup
         val expenseRepository = mockk<ExpenseRepository>()
         val expenseEventRepository = mockk<ExpenseEventRepository>()
@@ -141,19 +140,18 @@ class DeleteExpenseUseCaseTest : FunSpec({
         )
 
         val expenseId = ExpenseId(value = "01K4MXEKC0PMTJ8FA055N4SH79")
-        val expenseEventId = ExpenseEventId(value = ULID.parseULID(ulidString = "01KDHVD5XTTR9XR4ZAFSSETGXS"))
-        val deleteEventId = ExpenseEventId(value = ULID.parseULID(ulidString = "01KDYJFY2W5B9TJ290NWMP6EP8"))
-        val expenseEvent = ExpenseEvent(
-            expenseEventId = expenseEventId,
+        val deleteEventId = ExpenseEventId(value = ULID.parseULID(ulidString = "01KDHVD5XTTR9XR4ZAFSSETGXS"))
+        val deleteExpenseEvent = ExpenseEvent(
+            expenseEventId = deleteEventId,
             expenseId = expenseId,
             eventCategory = EventCategory.DELETE,
         )
-        every { expenseEventRepository.findByExpenseId(expenseId = expenseId) } returns Either.Right(value = expenseEvent)
-        every { idClient.nextExpensesEventId() } returns deleteEventId
+        every { expenseEventRepository.findByExpenseId(expenseId = expenseId) } returns Either.Right(value = deleteExpenseEvent)
 
-        // execute & assert
-        shouldThrowExactly<ExpenseAlreadyDeletedException> {
-            sut.execute(expenseId = "01K4MXEKC0PMTJ8FA055N4SH79")
-        }.message shouldBe "Expense was already deleted: [The expense with the given ID was already deleted.: expenseId = 01K4MXEKC0PMTJ8FA055N4SH79]"
+        // execute
+        val actual = sut.execute(expenseId = "01K4MXEKC0PMTJ8FA055N4SH79")
+
+        // assert
+        actual shouldBe deleteEventId.value
     }
 })

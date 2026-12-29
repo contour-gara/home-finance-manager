@@ -12,7 +12,6 @@ import kotlinx.serialization.MissingFieldException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import org.contourgara.domain.ApplicationException
-import org.contourgara.domain.ExpenseAlreadyDeletedException
 import org.contourgara.domain.ExpenseNotFoundException
 import org.contourgara.domain.IdempotencyKeyReusedException
 import org.contourgara.domain.ValidationException
@@ -66,14 +65,6 @@ fun Application.configureGlobalExceptionHandler() {
             call.application.environment.log.error(cause)
             call.respond(
                 status = HttpStatusCode.NotFound,
-                message = cause.toResponse(),
-            )
-        }
-
-        exception<ExpenseAlreadyDeletedException> { call, cause ->
-            call.application.environment.log.error(cause)
-            call.respond(
-                status = HttpStatusCode.BadRequest,
                 message = cause.toResponse(),
             )
         }

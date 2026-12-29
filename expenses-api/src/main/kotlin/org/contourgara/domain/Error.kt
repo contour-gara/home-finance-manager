@@ -25,14 +25,6 @@ data class ExpenseNotFoundError(
     override val error: String get() = "$detail: expenseId = $expenseId"
 }
 
-data class ExpenseAlreadyDeletedError(
-    override val title: String = "Expense was already deleted",
-    val expenseId: String,
-    override val detail: String = "The expense with the given ID was already deleted.",
-) : Error {
-    override val error: String get() = "$detail: expenseId = $expenseId"
-}
-
 data class IdempotencyKeyReusedError(
     override val title: String = "Idempotency key was reused",
     val idempotencyKey: String,
@@ -49,11 +41,6 @@ fun List<Error>.toException(): ApplicationException =
         )
 
         is ExpenseNotFoundError -> ExpenseNotFoundException(
-            title = first().title,
-            errors = map { it.error },
-        )
-
-        is ExpenseAlreadyDeletedError -> ExpenseAlreadyDeletedException(
             title = first().title,
             errors = map { it.error },
         )
@@ -75,11 +62,6 @@ class ValidationException(
 ) : ApplicationException(title = title, errors = errors)
 
 class ExpenseNotFoundException(
-    override val title: String,
-    override val errors: List<String>,
-) : ApplicationException(title = title, errors = errors)
-
-class ExpenseAlreadyDeletedException(
     override val title: String,
     override val errors: List<String>,
 ) : ApplicationException(title = title, errors = errors)
