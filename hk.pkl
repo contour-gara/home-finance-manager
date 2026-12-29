@@ -36,6 +36,10 @@ hooks {
       ["betterleaks"] = (betterleaks) {
         scan = "staged"
       }
+      ["kotlin-compile"] {
+        glob = List("**/*.kt", "**/*.kts", "gradle/libs.versions.toml", "gradle.properties")
+        check = "gradle testClasses --quiet"
+      }
     }
   }
 }
