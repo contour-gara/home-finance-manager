@@ -2,9 +2,11 @@ package org.contourgara.application
 
 import dev.kord.common.entity.Snowflake
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.assertions.throwables.shouldThrowExactly
 import io.kotest.core.extensions.install
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.extensions.testcontainers.TestContainerSpecExtension
+import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -20,6 +22,7 @@ import org.contourgara.domain.ExpenseIdRepository
 import org.contourgara.domain.IdempotencyKey
 import org.contourgara.domain.MessageClient
 import org.contourgara.domain.MessageId
+import org.contourgara.domain.UnrecoverableException
 import org.contourgara.infrastructure.DbTestHelper
 import org.contourgara.infrastructure.ExpenseIdRepositoryImpl
 import org.contourgara.infrastructure.ProcessedMessageIdRepositoryImpl
@@ -198,5 +201,43 @@ class CreateExpenseUseCaseTest : FunSpec({
             .row(0)
             .value("expense_id").isEqualTo("01K4MXEKC0PMTJ8FA055N4SH79")
             .value("message_id").isEqualTo("1478034413110427842")
+    }
+
+    test("支出の作成が何度やっても直らない失敗の場合、理由を返信して正常に終わる") {
+        // setup
+        val expenseClient = mockk<ExpenseClient>()
+        every { expenseClient.create(expense = expense, idempotencyKey = idempotencyKey) } throws UnrecoverableException(message = "test")
+        val messageClient = mockk<MessageClient>()
+        every { messageClient.replyFailureCreateExpense(messageId = messageId, reason = "test") } returns Unit
+
+        val sut = CreateExpenseUseCase(
+            processedMessageIdRepository = ProcessedMessageIdRepositoryImpl,
+            expenseClient = expenseClient,
+            expenseIdRepository = ExpenseIdRepositoryImpl,
+            messageClient = messageClient,
+        )
+
+        // execute
+        sut.execute(param = param)
+
+        // assert
+        assertThat(assertDbConnection.table("expense_id").build()).hasNumberOfRows(0)
+        verify { messageClient.replyFailureCreateExpense(messageId = messageId, reason = "test") }
+    }
+
+    test("支出の作成がそれ以外の失敗の場合、返信せずに例外を投げる") {
+        // setup
+        val expenseClient = mockk<ExpenseClient>()
+        every { expenseClient.create(expense = expense, idempotencyKey = idempotencyKey) } throws RuntimeException("test")
+
+        val sut = CreateExpenseUseCase(
+            processedMessageIdRepository = ProcessedMessageIdRepositoryImpl,
+            expenseClient = expenseClient,
+            expenseIdRepository = ExpenseIdRepositoryImpl,
+            messageClient = mockk<MessageClient>(),
+        )
+
+        // execute & assert
+        shouldThrowExactly<RuntimeException> { sut.execute(param = param) }.message shouldBe "test"
     }
 })

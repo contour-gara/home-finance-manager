@@ -23,6 +23,7 @@ import org.contourgara.application.CreateExpenseParam
 import org.contourgara.application.CreateExpenseUseCase
 import org.contourgara.application.DeleteExpenseParam
 import org.contourgara.application.DeleteExpenseUseCase
+import org.contourgara.domain.UnrecoverableException
 import org.testcontainers.kafka.ConfluentKafkaContainer
 import java.time.Duration
 
@@ -144,6 +145,54 @@ class ConsumerTest : FunSpec({
         await withPollDelay (Duration.ofSeconds(1)) atMost (Duration.ofSeconds(10)) untilAsserted {
             verify(exactly = 0) { createExpenseUseCase.execute(param = any()) }
             verify(exactly = 0) { deleteExpenseUseCase.execute(param = any()) }
+        }
+    }
+
+    test("JSON が壊れている場合、読み飛ばして次のメッセージを処理する") {
+        // execute
+        listOf("{", "{\"createMessageId\": \"1477993825762017321\", \"deleteMessageId\": \"2\"}").forEach {
+            producer.send(
+                ProducerRecord("expenses-api-messaging-bridge", null, "key", it, listOf(RecordHeader("event-type", "delete".toByteArray()))),
+            ).get()
+        }
+
+        // assert
+        await withPollDelay (Duration.ofSeconds(1)) atMost (Duration.ofSeconds(10)) untilAsserted {
+            verify { deleteExpenseUseCase.execute(param = DeleteExpenseParam(createMessageId = "1477993825762017321", deleteMessageId = "2")) }
+        }
+    }
+
+    test("日付が不正な場合、読み飛ばして次のメッセージを処理する") {
+        // execute
+        listOf(
+            "create" to "{\"messageId\": \"1477993825762017321\", \"amount\": 1000, \"payer\": \"DIRECT_DEBIT\", \"category\": \"RENT\", \"date\": \"2026-13-01\", \"memo\": \"test\"}",
+            "delete" to "{\"createMessageId\": \"1477993825762017321\", \"deleteMessageId\": \"4\"}",
+        ).forEach { (eventType, value) ->
+            producer.send(
+                ProducerRecord("expenses-api-messaging-bridge", null, "key", value, listOf(RecordHeader("event-type", eventType.toByteArray()))),
+            ).get()
+        }
+
+        // assert
+        await withPollDelay (Duration.ofSeconds(1)) atMost (Duration.ofSeconds(10)) untilAsserted {
+            verify { deleteExpenseUseCase.execute(param = DeleteExpenseParam(createMessageId = "1477993825762017321", deleteMessageId = "4")) }
+        }
+    }
+
+    test("ユースケースが UnrecoverableException を投げた場合、読み飛ばして次のメッセージを処理する") {
+        // setup
+        every { deleteExpenseUseCase.execute(param = DeleteExpenseParam(createMessageId = "test", deleteMessageId = "3")) } throws UnrecoverableException(message = "test")
+
+        // execute
+        listOf("test", "1477993825762017321").forEach {
+            producer.send(
+                ProducerRecord("expenses-api-messaging-bridge", null, "key", "{\"createMessageId\": \"$it\", \"deleteMessageId\": \"3\"}", listOf(RecordHeader("event-type", "delete".toByteArray()))),
+            ).get()
+        }
+
+        // assert
+        await withPollDelay (Duration.ofSeconds(1)) atMost (Duration.ofSeconds(10)) untilAsserted {
+            verify { deleteExpenseUseCase.execute(param = DeleteExpenseParam(createMessageId = "1477993825762017321", deleteMessageId = "3")) }
         }
     }
 })

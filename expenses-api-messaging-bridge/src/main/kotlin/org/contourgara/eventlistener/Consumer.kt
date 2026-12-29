@@ -2,8 +2,10 @@ package org.contourgara.eventlistener
 
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import org.apache.kafka.clients.consumer.ConsumerConfig
+import org.apache.kafka.clients.consumer.ConsumerRecord
 import org.apache.kafka.clients.consumer.KafkaConsumer
 import org.apache.kafka.common.serialization.StringDeserializer
 import org.contourgara.ExpensesApiMessagingBridgeConfig
@@ -11,6 +13,7 @@ import org.contourgara.application.CreateExpenseParam
 import org.contourgara.application.CreateExpenseUseCase
 import org.contourgara.application.DeleteExpenseParam
 import org.contourgara.application.DeleteExpenseUseCase
+import org.contourgara.domain.UnrecoverableException
 import org.slf4j.LoggerFactory
 import java.time.Duration
 
@@ -36,24 +39,38 @@ class Consumer(
                 while (true) {
                     consumer.poll(Duration.ofMillis(1000))
                         .forEach { record ->
-                            when (val eventType = record.headers().lastHeader("event-type")?.value()?.let { String(bytes = it) }) {
-                                "create" ->
-                                    createExpenseUseCase
-                                        .execute(
-                                            param = Json.decodeFromString<CreateExpenseRequest>(string = record.value()).toParam(),
-                                        )
-
-                                "delete" ->
-                                    deleteExpenseUseCase
-                                        .execute(
-                                            param = Json.decodeFromString<DeleteExpenseRequest>(string = record.value()).toParam(),
-                                        )
-
-                                else -> log.debug("Unknown event-type: $eventType")
+                            try {
+                                handle(record = record)
+                            } catch (e: UnrecoverableException) {
+                                log.error("Skipped: offset = ${record.offset()}", e)
                             }
                         }
                 }
             }
+
+    private fun handle(record: ConsumerRecord<String, String>) =
+        when (val eventType = record.headers().lastHeader("event-type")?.value()?.let { String(bytes = it) }) {
+            "create" ->
+                createExpenseUseCase
+                    .execute(
+                        param = decode<CreateExpenseRequest>(value = record.value()).toParam(),
+                    )
+
+            "delete" ->
+                deleteExpenseUseCase
+                    .execute(
+                        param = decode<DeleteExpenseRequest>(value = record.value()).toParam(),
+                    )
+
+            else -> log.debug("Unknown event-type: $eventType")
+        }
+
+    private inline fun <reified T> decode(value: String): T =
+        try {
+            Json.decodeFromString<T>(string = value)
+        } catch (e: SerializationException) {
+            throw UnrecoverableException(message = e.message.orEmpty())
+        }
 }
 
 @Serializable

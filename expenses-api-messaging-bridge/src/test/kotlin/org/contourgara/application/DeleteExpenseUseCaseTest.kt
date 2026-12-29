@@ -3,9 +3,11 @@ package org.contourgara.application
 import com.ninja_squad.dbsetup.destination.DriverManagerDestination
 import com.ninja_squad.dbsetup_kotlin.dbSetup
 import dev.kord.common.entity.Snowflake
+import io.kotest.assertions.throwables.shouldThrowExactly
 import io.kotest.core.extensions.install
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.extensions.testcontainers.TestContainerSpecExtension
+import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -14,6 +16,7 @@ import org.contourgara.domain.ExpenseEventId
 import org.contourgara.domain.ExpenseId
 import org.contourgara.domain.MessageClient
 import org.contourgara.domain.MessageId
+import org.contourgara.domain.UnrecoverableException
 import org.contourgara.infrastructure.DbTestHelper
 import org.contourgara.infrastructure.ExpenseIdRepositoryImpl
 import org.testcontainers.mysql.MySQLContainer
@@ -95,5 +98,62 @@ class DeleteExpenseUseCaseTest : FunSpec({
         verify(exactly = 1) {
             messageClient.replySuccessDeleteExpense(messageId = deleteMessageId, expenseId = expenseId, expenseEventId = expenseEventId)
         }
+    }
+
+    test("支出の削除が何度やっても直らない失敗の場合、理由を削除メッセージに返信して正常に終わる") {
+        // setup
+        val expenseClient = mockk<ExpenseClient>()
+        every { expenseClient.delete(expenseId = expenseId) } throws UnrecoverableException(message = "test")
+        val messageClient = mockk<MessageClient>()
+        every { messageClient.replyFailureDeleteExpense(messageId = deleteMessageId, reason = "test") } returns Unit
+
+        val sut = DeleteExpenseUseCase(
+            expenseIdRepository = ExpenseIdRepositoryImpl,
+            expenseClient = expenseClient,
+            messageClient = messageClient,
+        )
+
+        // execute
+        sut.execute(param = param)
+
+        // assert
+        verify { messageClient.replyFailureDeleteExpense(messageId = deleteMessageId, reason = "test") }
+    }
+
+    test("メッセージ ID に紐づいた支出 ID がない場合、支出を削除せず、理由を削除メッセージに返信して正常に終わる") {
+        // setup
+        val messageClient = mockk<MessageClient>(relaxUnitFun = true)
+
+        val sut = DeleteExpenseUseCase(
+            expenseIdRepository = ExpenseIdRepositoryImpl,
+            expenseClient = mockk<ExpenseClient>(),
+            messageClient = messageClient,
+        )
+
+        // execute
+        sut.execute(param = param.copy(createMessageId = "1478034413110427844"))
+
+        // assert
+        verify {
+            messageClient.replyFailureDeleteExpense(
+                messageId = deleteMessageId,
+                reason = "The expense ID for the given message was not found.: messageId = 1478034413110427844",
+            )
+        }
+    }
+
+    test("支出の削除がそれ以外の失敗の場合、返信せずに例外を投げる") {
+        // setup
+        val expenseClient = mockk<ExpenseClient>()
+        every { expenseClient.delete(expenseId = expenseId) } throws RuntimeException("test")
+
+        val sut = DeleteExpenseUseCase(
+            expenseIdRepository = ExpenseIdRepositoryImpl,
+            expenseClient = expenseClient,
+            messageClient = mockk<MessageClient>(),
+        )
+
+        // execute & assert
+        shouldThrowExactly<RuntimeException> { sut.execute(param = param) }.message shouldBe "test"
     }
 })

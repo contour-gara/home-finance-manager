@@ -3,6 +3,7 @@ package org.contourgara.infrastructure
 import org.contourgara.domain.ExpenseId
 import org.contourgara.domain.ExpenseIdRepository
 import org.contourgara.domain.MessageId
+import org.contourgara.domain.UnrecoverableException
 import org.contourgara.infrastructure.ExpenseIdTable.expenseIdColumn
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.select
@@ -24,6 +25,8 @@ object ExpenseIdRepositoryImpl : ExpenseIdRepository {
             .where {
                 ExpenseIdTable.messageIdColumn eq messageId.value.toString()
             }
+            .toList()
+            .ifEmpty { throw UnrecoverableException(message = "The expense ID for the given message was not found.: messageId = ${messageId.value}") }
             .single()
             .let {
                 ExpenseId(value = ULID.parseULID(ulidString = it[expenseIdColumn]))

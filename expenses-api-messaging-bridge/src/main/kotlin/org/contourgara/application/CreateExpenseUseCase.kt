@@ -1,6 +1,5 @@
 package org.contourgara.application
 
-import dev.kord.common.entity.Snowflake
 import kotlinx.datetime.LocalDate
 import org.contourgara.domain.Expense
 import org.contourgara.domain.ExpenseClient
@@ -9,6 +8,7 @@ import org.contourgara.domain.IdempotencyKey
 import org.contourgara.domain.MessageClient
 import org.contourgara.domain.MessageId
 import org.contourgara.domain.ProcessedMessageIdRepository
+import org.contourgara.domain.UnrecoverableException
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 
 class CreateExpenseUseCase(
@@ -20,30 +20,33 @@ class CreateExpenseUseCase(
     fun execute(param: CreateExpenseParam) =
         param
             .toModel()
-            .also { (messageId, _) ->
-                println("execute usecase")
-                transaction {
-                    processedMessageIdRepository
-                        .save(messageId = messageId)
+            .let { (messageId, expense) ->
+                try {
+                    create(messageId = messageId, expense = expense)
+                } catch (e: UnrecoverableException) {
+                    messageClient.replyFailureCreateExpense(messageId = messageId, reason = e.message)
                 }
             }
-            .let { (messageId, expense) ->
-                // DB エラーで transaction が再実行され支出が重複登録されるため、支出の作成は外で呼ぶ
-                val (expenseId, expenseEventId) = expenseClient
-                    .create(expense = expense, idempotencyKey = IdempotencyKey.from(messageId = messageId))
-                Triple(first = messageId, second = expenseId, third = expenseEventId)
-            }
-            .also { (messageId, expenseId, _) ->
+
+    private fun create(messageId: MessageId, expense: Expense) {
+        println("execute usecase")
+        transaction {
+            processedMessageIdRepository
+                .save(messageId = messageId)
+        }
+        expenseClient
+            .create(expense = expense, idempotencyKey = IdempotencyKey.from(messageId = messageId))
+            .also { (expenseId, _) ->
                 transaction {
                     expenseIdRepository
                         .save(expenseId = expenseId, messageId = messageId)
                 }
             }
-            .also { (messageId, expenseId, expenseEventId) ->
+            .also { (expenseId, expenseEventId) ->
                 messageClient
                     .replySuccessCreateExpense(messageId = messageId, expenseId = expenseId, expenseEventId = expenseEventId)
             }
-            .let { Unit }
+    }
 }
 
 data class CreateExpenseParam(
@@ -56,7 +59,7 @@ data class CreateExpenseParam(
 ) {
     fun toModel(): Pair<MessageId, Expense> =
         Pair(
-            first = MessageId(value = Snowflake(value = messageId)),
+            first = MessageId.of(value = messageId),
             second = Expense(
                 amount = amount,
                 payer = payer,

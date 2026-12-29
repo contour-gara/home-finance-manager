@@ -1,10 +1,10 @@
 package org.contourgara.application
 
-import dev.kord.common.entity.Snowflake
 import org.contourgara.domain.ExpenseClient
 import org.contourgara.domain.ExpenseIdRepository
 import org.contourgara.domain.MessageClient
 import org.contourgara.domain.MessageId
+import org.contourgara.domain.UnrecoverableException
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 
 class DeleteExpenseUseCase(
@@ -16,22 +16,19 @@ class DeleteExpenseUseCase(
         param
             .toModel()
             .let { (createMessageId, deleteMessageId) ->
-                Pair(
-                    first = deleteMessageId,
-                    second = transaction { expenseIdRepository.findByMessageId(messageId = createMessageId) },
-                )
+                try {
+                    delete(createMessageId = createMessageId, deleteMessageId = deleteMessageId)
+                } catch (e: UnrecoverableException) {
+                    messageClient.replyFailureDeleteExpense(messageId = deleteMessageId, reason = e.message)
+                }
             }
-            .let { (deleteMessageId, expenseId) ->
-                Triple(
-                    first = deleteMessageId,
-                    second = expenseId,
-                    third = expenseClient.delete(expenseId = expenseId),
-                )
-            }
-            .let { (deleteMessageId, expenseId, expenseEventId) ->
+
+    private fun delete(createMessageId: MessageId, deleteMessageId: MessageId) =
+        transaction { expenseIdRepository.findByMessageId(messageId = createMessageId) }
+            .let { Pair(first = it, second = expenseClient.delete(expenseId = it)) }
+            .let { (expenseId, expenseEventId) ->
                 messageClient.replySuccessDeleteExpense(messageId = deleteMessageId, expenseId = expenseId, expenseEventId = expenseEventId)
             }
-            .let { Unit }
 }
 
 data class DeleteExpenseParam(
@@ -40,7 +37,7 @@ data class DeleteExpenseParam(
 ) {
     fun toModel(): Pair<MessageId, MessageId> =
         Pair(
-            first = MessageId(value = Snowflake(value = createMessageId)),
-            second = MessageId(value = Snowflake(value = deleteMessageId)),
+            first = MessageId.of(value = createMessageId),
+            second = MessageId.of(value = deleteMessageId),
         )
 }

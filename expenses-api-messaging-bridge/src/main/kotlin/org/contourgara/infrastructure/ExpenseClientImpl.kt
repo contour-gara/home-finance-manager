@@ -12,8 +12,10 @@ import io.ktor.client.request.delete
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
@@ -26,6 +28,7 @@ import org.contourgara.domain.ExpenseClient
 import org.contourgara.domain.ExpenseEventId
 import org.contourgara.domain.ExpenseId
 import org.contourgara.domain.IdempotencyKey
+import org.contourgara.domain.UnrecoverableException
 import org.slf4j.LoggerFactory
 import ulid.ULID
 
@@ -64,6 +67,7 @@ class ExpenseClientImpl(
                     setBody(body = CreateExpenseRequest.from(expense = expense))
                 }
                 .also {
+                    if (it.status in setOf(HttpStatusCode.BadRequest, HttpStatusCode.UnprocessableEntity)) throw it.toUnrecoverableException()
                     if (!it.status.isSuccess()) throw RuntimeException("Bad Request")
                 }
                 .body<CreateExpenseResponse>()
@@ -80,6 +84,7 @@ class ExpenseClientImpl(
             httpClient
                 .delete(urlString = "/expense/${expenseId.value}")
                 .also {
+                    if (it.status in setOf(HttpStatusCode.BadRequest, HttpStatusCode.NotFound)) throw it.toUnrecoverableException()
                     if (!it.status.isSuccess()) throw RuntimeException("Bad Request")
                 }
                 .body<DeleteExpenseResponse>()
@@ -87,6 +92,9 @@ class ExpenseClientImpl(
                     ExpenseEventId(value = ULID.parseULID(ulidString = it.expenseEventId))
                 }
         }
+
+    private suspend fun HttpResponse.toUnrecoverableException(): UnrecoverableException =
+        UnrecoverableException(message = body<ErrorResponse>().errors.joinToString(separator = "\n") { it.detail })
 }
 
 @Serializable
@@ -118,4 +126,16 @@ data class CreateExpenseResponse(
 @Serializable
 data class DeleteExpenseResponse(
     val expenseEventId: String,
+)
+
+@Serializable
+data class ErrorResponse(
+    val type: String,
+    val title: String,
+    val errors: List<ErrorDetail>,
+)
+
+@Serializable
+data class ErrorDetail(
+    val detail: String,
 )
