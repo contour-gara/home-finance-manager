@@ -1,5 +1,6 @@
 package org.contourgara.application
 
+import arrow.core.Either
 import io.kotest.assertions.throwables.shouldThrowExactly
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -236,7 +237,7 @@ class CreateExpenseUseCaseTest : FunSpec({
             amount = Amount(value = 1000),
         )
 
-        test("支出作成メソッドが、初めての冪等キーの場合は支出を作成し、冪等キーと支出イベント ID の対応を保存する") {
+        test("支出作成メソッドが、初めての冪等キーの場合は支出を作成し、冪等キーと支出 ID の対応を保存する") {
             // setup
             val expenseRepository = mockk<ExpenseRepository>()
             every { expenseRepository.create(expense) } returns expense
@@ -253,8 +254,8 @@ class CreateExpenseUseCaseTest : FunSpec({
             every { expensesRepository.save(expenses) } returns expenses
 
             val idempotencyKeyRepository = mockk<IdempotencyKeyRepository>()
-            every { idempotencyKeyRepository.findExpenseEvent(idempotencyKey = idempotencyKey) } returns null
-            every { idempotencyKeyRepository.save(idempotencyKey = idempotencyKey, expenseEventId = expenseEventId) } returns Unit
+            every { idempotencyKeyRepository.findExpenseId(idempotencyKey = idempotencyKey) } returns null
+            every { idempotencyKeyRepository.save(idempotencyKey = idempotencyKey, expenseId = expenseId) } returns Unit
 
             val sut = CreateExpenseUseCase(
                 expenseRepository = expenseRepository,
@@ -275,7 +276,7 @@ class CreateExpenseUseCaseTest : FunSpec({
             actual shouldBe expected
 
             verify(exactly = 1) { expenseRepository.create(expense) }
-            verify(exactly = 1) { idempotencyKeyRepository.save(idempotencyKey = idempotencyKey, expenseEventId = expenseEventId) }
+            verify(exactly = 1) { idempotencyKeyRepository.save(idempotencyKey = idempotencyKey, expenseId = expenseId) }
         }
 
         test("支出作成メソッドが、保存済みの冪等キーで内容が同じ場合は支出を作成せず、最初の支出 ID とイベント ID を返す") {
@@ -286,13 +287,16 @@ class CreateExpenseUseCaseTest : FunSpec({
             val idClient = mockk<IdClient>()
             every { idClient.nextExpensesId() } returns ExpenseId(ULID.parseULID("01K4MXEKC0PMTJ8FA055N4SH80"))
 
+            val expenseEventRepository = mockk<ExpenseEventRepository>()
+            every { expenseEventRepository.findCreateEvent(expenseId = expenseId) } returns Either.Right(value = expenseEvent)
+
             val idempotencyKeyRepository = mockk<IdempotencyKeyRepository>()
-            every { idempotencyKeyRepository.findExpenseEvent(idempotencyKey = idempotencyKey) } returns expenseEvent
+            every { idempotencyKeyRepository.findExpenseId(idempotencyKey = idempotencyKey) } returns expenseId
 
             val sut = CreateExpenseUseCase(
                 expenseRepository = expenseRepository,
                 idClient = idClient,
-                expenseEventRepository = mockk<ExpenseEventRepository>(),
+                expenseEventRepository = expenseEventRepository,
                 expensesRepository = mockk<ExpensesRepository>(),
                 idempotencyKeyRepository = idempotencyKeyRepository,
             )
@@ -317,7 +321,7 @@ class CreateExpenseUseCaseTest : FunSpec({
             every { idClient.nextExpensesId() } returns ExpenseId(ULID.parseULID("01K4MXEKC0PMTJ8FA055N4SH80"))
 
             val idempotencyKeyRepository = mockk<IdempotencyKeyRepository>()
-            every { idempotencyKeyRepository.findExpenseEvent(idempotencyKey = idempotencyKey) } returns expenseEvent
+            every { idempotencyKeyRepository.findExpenseId(idempotencyKey = idempotencyKey) } returns expenseId
 
             val sut = CreateExpenseUseCase(
                 expenseRepository = expenseRepository,
@@ -367,17 +371,19 @@ class CreateExpenseUseCaseTest : FunSpec({
 
             val expenseEventRepository = mockk<ExpenseEventRepository>()
             every { expenseEventRepository.save(expenseEvent) } returns expenseEvent
+            every { expenseEventRepository.findCreateEvent(expenseId = savedExpenseId) } returns
+                Either.Right(value = ExpenseEvent(expenseEventId = savedExpenseEventId, expenseId = savedExpenseId, eventCategory = EventCategory.CREATE))
 
             val expensesRepository = mockk<ExpensesRepository>()
             every { expensesRepository.findLatestExpenses(expense.date.year, expense.date.month, expense.payer, expense.category) } returns null
             every { expensesRepository.save(expenses) } returns expenses
 
             val idempotencyKeyRepository = mockk<IdempotencyKeyRepository>()
-            every { idempotencyKeyRepository.findExpenseEvent(idempotencyKey = idempotencyKey) } returnsMany listOf(
+            every { idempotencyKeyRepository.findExpenseId(idempotencyKey = idempotencyKey) } returnsMany listOf(
                 null,
-                ExpenseEvent(expenseEventId = savedExpenseEventId, expenseId = savedExpenseId, eventCategory = EventCategory.CREATE),
+                savedExpenseId,
             )
-            every { idempotencyKeyRepository.save(idempotencyKey = idempotencyKey, expenseEventId = expenseEventId) } throws SQLException("Duplicate entry")
+            every { idempotencyKeyRepository.save(idempotencyKey = idempotencyKey, expenseId = expenseId) } throws SQLException("Duplicate entry")
 
             val sut = CreateExpenseUseCase(
                 expenseRepository = expenseRepository,

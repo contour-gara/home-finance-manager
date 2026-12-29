@@ -159,4 +159,59 @@ class ExpenseEventRepositoryImplTest : FunSpec({
             }
         }
     }
+
+    context("作成時の支出イベント検索") {
+        test("該当する支出 ID が存在しない場合、ExpenseNotFoundError を返す") {
+            // execute
+            val actual = transaction { sut.findCreateEvent(expenseId = ExpenseId(value = "01K4MXEKC0PMTJ8FA055N4SH79")) }
+
+            // assert
+            assertSoftly {
+                actual.shouldBeLeft()
+                actual.value shouldBe ExpenseNotFoundError(expenseId = "01K4MXEKC0PMTJ8FA055N4SH79")
+            }
+        }
+
+        test("該当する支出 ID が存在する場合、支出が削除済みでも作成時の ExpenseEvent を返す") {
+            // setup
+            dbSetup(
+                to = DriverManagerDestination(mysql.jdbcUrl, mysql.username, mysql.password),
+            ) {
+                insertInto("expense_id") {
+                    columns("expense_id")
+                    values("01K4MXEKC0PMTJ8FA055N4SH79")
+                }
+                insertInto("expense_event_id") {
+                    columns("expense_event_id")
+                    values("01KD27JEZQQY88RG18034YZHBV")
+                    values("01KDHVD5XTTR9XR4ZAFSSETGXS")
+                }
+                insertInto("expense_event") {
+                    columns("expense_event_id", "expense_id")
+                    values("01KD27JEZQQY88RG18034YZHBV", "01K4MXEKC0PMTJ8FA055N4SH79")
+                    values("01KDHVD5XTTR9XR4ZAFSSETGXS", "01K4MXEKC0PMTJ8FA055N4SH79")
+                }
+                insertInto("expense_event_category") {
+                    columns("expense_event_id", "event_category")
+                    values("01KD27JEZQQY88RG18034YZHBV", "CREATE")
+                    values("01KDHVD5XTTR9XR4ZAFSSETGXS", "DELETE")
+                }
+            }
+                .launch()
+
+            // execute
+            val actual = transaction { sut.findCreateEvent(expenseId = ExpenseId(value = "01K4MXEKC0PMTJ8FA055N4SH79")) }
+
+            // assert
+            val expected = ExpenseEvent(
+                expenseEventId = ExpenseEventId(ULID.parseULID("01KD27JEZQQY88RG18034YZHBV")),
+                expenseId = ExpenseId(ULID.parseULID("01K4MXEKC0PMTJ8FA055N4SH79")),
+                eventCategory = EventCategory.CREATE,
+            )
+            assertSoftly {
+                actual.shouldBeRight()
+                actual.value shouldBe expected
+            }
+        }
+    }
 })

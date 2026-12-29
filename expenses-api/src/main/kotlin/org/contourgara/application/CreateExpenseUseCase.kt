@@ -6,6 +6,7 @@ import arrow.core.nonEmptyListOf
 import arrow.core.raise.either
 import arrow.core.raise.ensure
 import arrow.core.raise.zipOrAccumulate
+import arrow.core.toEitherNel
 import org.contourgara.domain.Error
 import org.contourgara.domain.EventCategory
 import org.contourgara.domain.Expense
@@ -55,12 +56,13 @@ class CreateExpenseUseCase(
     private fun findCreated(expense: Expense, idempotencyKey: IdempotencyKey): EitherNel<Error, ExpenseEvent?> =
         either {
             idempotencyKeyRepository
-                .findExpenseEvent(idempotencyKey = idempotencyKey)
+                .findExpenseId(idempotencyKey = idempotencyKey)
                 ?.also {
-                    ensure(condition = expense.copy(expenseId = it.expenseId) == expenseRepository.findById(expenseId = it.expenseId)) {
+                    ensure(condition = expense.copy(expenseId = it) == expenseRepository.findById(expenseId = it)) {
                         nonEmptyListOf(IdempotencyKeyReusedError(idempotencyKey = idempotencyKey.value.toString()))
                     }
                 }
+                ?.let { expenseEventRepository.findCreateEvent(expenseId = it).toEitherNel().bind() }
         }
 
     private fun create(expense: Expense, idempotencyKey: IdempotencyKey?): ExpenseEvent =
@@ -76,8 +78,8 @@ class CreateExpenseUseCase(
                 )
             }
             .also { findAndUpdateExpenses(expense = expense, expenseEvent = it) }
-            .also { expenseEvent ->
-                idempotencyKey?.let { idempotencyKeyRepository.save(idempotencyKey = it, expenseEventId = expenseEvent.expenseEventId) }
+            .also {
+                idempotencyKey?.let { idempotencyKeyRepository.save(idempotencyKey = it, expenseId = expense.expenseId) }
             }
 
     private fun findAndUpdateExpenses(expense: Expense, expenseEvent: ExpenseEvent): Expenses =

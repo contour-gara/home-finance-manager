@@ -9,8 +9,11 @@ import org.contourgara.domain.ExpenseId
 import org.contourgara.domain.ExpenseNotFoundError
 import org.contourgara.domain.infrastructure.ExpenseEventRepository
 import org.jetbrains.exposed.v1.core.SortOrder
+import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.innerJoin
+import org.jetbrains.exposed.v1.jdbc.Query
+import org.jetbrains.exposed.v1.jdbc.andWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
 import ulid.ULID
@@ -36,6 +39,17 @@ object ExpenseEventRepositoryImpl : ExpenseEventRepository {
             }
 
     override fun findByExpenseId(expenseId: ExpenseId): Either<Error, ExpenseEvent> =
+        selectByExpenseId(expenseId = expenseId)
+            .orderBy(column = ExpenseEventIdTable.expenseEventId, order = SortOrder.DESC)
+            .limit(count = 1)
+            .toExpenseEvent(expenseId = expenseId)
+
+    override fun findCreateEvent(expenseId: ExpenseId): Either<Error, ExpenseEvent> =
+        selectByExpenseId(expenseId = expenseId)
+            .andWhere { ExpenseEventCategoryTable.eventCategory eq EventCategory.CREATE.name }
+            .toExpenseEvent(expenseId = expenseId)
+
+    private fun selectByExpenseId(expenseId: ExpenseId): Query =
         ExpenseEventIdTable
             .innerJoin(otherTable = ExpenseEventTable, onColumn = { ExpenseEventIdTable.expenseEventId }, otherColumn = { ExpenseEventTable.expenseEventId })
             .innerJoin(otherTable = ExpenseEventCategoryTable, onColumn = { ExpenseEventIdTable.expenseEventId }, otherColumn = { ExpenseEventCategoryTable.expenseEventId })
@@ -45,9 +59,9 @@ object ExpenseEventRepositoryImpl : ExpenseEventRepository {
                 ExpenseEventCategoryTable.eventCategory,
             )
             .where { ExpenseEventTable.expenseId eq expenseId.value.toString() }
-            .orderBy(column = ExpenseEventIdTable.expenseEventId, order = SortOrder.DESC)
-            .limit(count = 1)
-            .singleOrNull()
+
+    private fun Query.toExpenseEvent(expenseId: ExpenseId): Either<Error, ExpenseEvent> =
+        singleOrNull()
             ?.let {
                 Either.Right(
                     value = ExpenseEvent(
@@ -61,4 +75,14 @@ object ExpenseEventRepositoryImpl : ExpenseEventRepository {
                 expenseId = expenseId.value.toString(),
             ),
         )
+}
+
+private object ExpenseEventTable : Table("expense_event") {
+    val expenseEventId = varchar("expense_event_id", 26)
+    val expenseId = varchar("expense_id", 26)
+}
+
+private object ExpenseEventCategoryTable : Table("expense_event_category") {
+    val expenseEventId = varchar("expense_event_id", 26)
+    val eventCategory = varchar("event_category", 100)
 }

@@ -8,4 +8,5 @@ import org.contourgara.domain.ExpenseId
 interface ExpenseEventRepository {
     fun save(expenseEvent: ExpenseEvent): ExpenseEvent
     fun findByExpenseId(expenseId: ExpenseId): Either<Error, ExpenseEvent>
+    fun findCreateEvent(expenseId: ExpenseId): Either<Error, ExpenseEvent>
 }
