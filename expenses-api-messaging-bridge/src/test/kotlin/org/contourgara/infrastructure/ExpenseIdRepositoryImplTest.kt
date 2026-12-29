@@ -3,7 +3,6 @@ package org.contourgara.infrastructure
 import com.ninja_squad.dbsetup.destination.DriverManagerDestination
 import com.ninja_squad.dbsetup_kotlin.dbSetup
 import dev.kord.common.entity.Snowflake
-import io.kotest.assertions.throwables.shouldThrowExactly
 import io.kotest.core.extensions.install
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.extensions.testcontainers.TestContainerSpecExtension
@@ -13,7 +12,6 @@ import org.assertj.db.type.AssertDbConnection
 import org.assertj.db.type.AssertDbConnectionFactory
 import org.contourgara.domain.ExpenseId
 import org.contourgara.domain.MessageId
-import org.contourgara.domain.UnrecoverableException
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.testcontainers.mysql.MySQLContainer
 import ulid.ULID
@@ -127,13 +125,14 @@ class ExpenseIdRepositoryImplTest : FunSpec({
             .value("message_id").isEqualTo("1478034413110427842")
     }
 
-    test("メッセージ ID に紐づいた支出 ID がない場合、UnrecoverableException を投げる") {
+    test("メッセージ ID に紐づいた支出 ID がない場合、null を返す") {
         // setup
         val messageId = MessageId(value = Snowflake(value = 1478034413110427842))
 
-        // execute & assert
-        shouldThrowExactly<UnrecoverableException> {
-            transaction { sut.findByMessageId(messageId = messageId) }
-        }.message shouldBe "The expense ID for the given message was not found.: messageId = 1478034413110427842"
+        // execute
+        val actual = transaction { sut.findByMessageId(messageId = messageId) }
+
+        // assert
+        actual shouldBe null
     }
 })

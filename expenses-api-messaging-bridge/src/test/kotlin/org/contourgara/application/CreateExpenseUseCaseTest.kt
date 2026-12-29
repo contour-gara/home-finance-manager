@@ -49,7 +49,7 @@ class CreateExpenseUseCaseTest : FunSpec({
         memo = "test",
     )
     val param = CreateExpenseParam(
-        messageId = "1478034413110427842",
+        messageId = 1478034413110427842uL,
         amount = 1000,
         payer = "DIRECT_DEBIT",
         category = "RENT",

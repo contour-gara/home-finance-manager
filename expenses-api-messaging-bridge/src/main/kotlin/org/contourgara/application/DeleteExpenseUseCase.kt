@@ -1,6 +1,8 @@
 package org.contourgara.application
 
+import dev.kord.common.entity.Snowflake
 import org.contourgara.domain.ExpenseClient
+import org.contourgara.domain.ExpenseId
 import org.contourgara.domain.ExpenseIdRepository
 import org.contourgara.domain.MessageClient
 import org.contourgara.domain.MessageId
@@ -24,20 +26,24 @@ class DeleteExpenseUseCase(
             }
 
     private fun delete(createMessageId: MessageId, deleteMessageId: MessageId) =
-        transaction { expenseIdRepository.findByMessageId(messageId = createMessageId) }
+        findExpenseId(createMessageId = createMessageId)
             .let { Pair(first = it, second = expenseClient.delete(expenseId = it)) }
             .let { (expenseId, expenseEventId) ->
                 messageClient.replySuccessDeleteExpense(messageId = deleteMessageId, expenseId = expenseId, expenseEventId = expenseEventId)
             }
+
+    private fun findExpenseId(createMessageId: MessageId): ExpenseId =
+        transaction { expenseIdRepository.findByMessageId(messageId = createMessageId) }
+            ?: throw UnrecoverableException(message = "The expense ID for the given message was not found.: messageId = ${createMessageId.value}")
 }
 
 data class DeleteExpenseParam(
-    private val createMessageId: String,
-    private val deleteMessageId: String,
+    private val createMessageId: ULong,
+    private val deleteMessageId: ULong,
 ) {
     fun toModel(): Pair<MessageId, MessageId> =
         Pair(
-            first = MessageId.of(value = createMessageId),
-            second = MessageId.of(value = deleteMessageId),
+            first = MessageId(value = Snowflake(value = createMessageId)),
+            second = MessageId(value = Snowflake(value = deleteMessageId)),
         )
 }

@@ -13,7 +13,6 @@ import org.contourgara.application.CreateExpenseParam
 import org.contourgara.application.CreateExpenseUseCase
 import org.contourgara.application.DeleteExpenseParam
 import org.contourgara.application.DeleteExpenseUseCase
-import org.contourgara.domain.UnrecoverableException
 import org.slf4j.LoggerFactory
 import java.time.Duration
 
@@ -39,11 +38,7 @@ class Consumer(
                 while (true) {
                     consumer.poll(Duration.ofMillis(1000))
                         .forEach { record ->
-                            try {
-                                handle(record = record)
-                            } catch (e: UnrecoverableException) {
-                                log.error("Skipped: offset = ${record.offset()}", e)
-                            }
+                            handle(record = record)
                         }
                 }
             }
@@ -51,31 +46,28 @@ class Consumer(
     private fun handle(record: ConsumerRecord<String, String>) =
         when (val eventType = record.headers().lastHeader("event-type")?.value()?.let { String(bytes = it) }) {
             "create" ->
-                createExpenseUseCase
-                    .execute(
-                        param = decode<CreateExpenseRequest>(value = record.value()).toParam(),
-                    )
+                decode<CreateExpenseRequest>(record = record)
+                    ?.let { createExpenseUseCase.execute(param = it.toParam()) }
 
             "delete" ->
-                deleteExpenseUseCase
-                    .execute(
-                        param = decode<DeleteExpenseRequest>(value = record.value()).toParam(),
-                    )
+                decode<DeleteExpenseRequest>(record = record)
+                    ?.let { deleteExpenseUseCase.execute(param = it.toParam()) }
 
             else -> log.debug("Unknown event-type: $eventType")
         }
 
-    private inline fun <reified T> decode(value: String): T =
+    private inline fun <reified T> decode(record: ConsumerRecord<String, String>): T? =
         try {
-            Json.decodeFromString<T>(string = value)
+            Json.decodeFromString<T>(string = record.value())
         } catch (e: SerializationException) {
-            throw UnrecoverableException(message = e.message.orEmpty())
+            log.error("Skipped: offset = ${record.offset()}", e)
+            null
         }
 }
 
 @Serializable
 data class CreateExpenseRequest(
-    private val messageId: String,
+    private val messageId: ULong,
     private val amount: Int,
     private val payer: String,
     private val category: String,
@@ -95,8 +87,8 @@ data class CreateExpenseRequest(
 
 @Serializable
 data class DeleteExpenseRequest(
-    private val createMessageId: String,
-    private val deleteMessageId: String,
+    private val createMessageId: ULong,
+    private val deleteMessageId: ULong,
 ) {
     fun toParam(): DeleteExpenseParam =
         DeleteExpenseParam(

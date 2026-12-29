@@ -23,7 +23,6 @@ import org.contourgara.application.CreateExpenseParam
 import org.contourgara.application.CreateExpenseUseCase
 import org.contourgara.application.DeleteExpenseParam
 import org.contourgara.application.DeleteExpenseUseCase
-import org.contourgara.domain.UnrecoverableException
 import org.testcontainers.kafka.ConfluentKafkaContainer
 import java.time.Duration
 
@@ -103,7 +102,7 @@ class ConsumerTest : FunSpec({
                     .execute(
                         param =
                         CreateExpenseParam(
-                            messageId = "1477993825762017321",
+                            messageId = 1477993825762017321uL,
                             amount = 1000,
                             payer = "DIRECT_DEBIT",
                             category = "RENT",
@@ -133,7 +132,7 @@ class ConsumerTest : FunSpec({
         // assert
         await withPollDelay (Duration.ofSeconds(1)) atMost (Duration.ofSeconds(10)) untilAsserted {
             verify(exactly = 0) { createExpenseUseCase.execute(param = any()) }
-            verify(exactly = 1) { deleteExpenseUseCase.execute(param = DeleteExpenseParam(createMessageId = "1477993825762017321", deleteMessageId = "1")) }
+            verify(exactly = 1) { deleteExpenseUseCase.execute(param = DeleteExpenseParam(createMessageId = 1477993825762017321uL, deleteMessageId = 1uL)) }
         }
     }
 
@@ -158,7 +157,7 @@ class ConsumerTest : FunSpec({
 
         // assert
         await withPollDelay (Duration.ofSeconds(1)) atMost (Duration.ofSeconds(10)) untilAsserted {
-            verify { deleteExpenseUseCase.execute(param = DeleteExpenseParam(createMessageId = "1477993825762017321", deleteMessageId = "2")) }
+            verify { deleteExpenseUseCase.execute(param = DeleteExpenseParam(createMessageId = 1477993825762017321uL, deleteMessageId = 2uL)) }
         }
     }
 
@@ -175,24 +174,28 @@ class ConsumerTest : FunSpec({
 
         // assert
         await withPollDelay (Duration.ofSeconds(1)) atMost (Duration.ofSeconds(10)) untilAsserted {
-            verify { deleteExpenseUseCase.execute(param = DeleteExpenseParam(createMessageId = "1477993825762017321", deleteMessageId = "4")) }
+            verify { deleteExpenseUseCase.execute(param = DeleteExpenseParam(createMessageId = 1477993825762017321uL, deleteMessageId = 4uL)) }
         }
     }
 
-    test("ユースケースが UnrecoverableException を投げた場合、読み飛ばして次のメッセージを処理する") {
-        // setup
-        every { deleteExpenseUseCase.execute(param = DeleteExpenseParam(createMessageId = "test", deleteMessageId = "3")) } throws UnrecoverableException(message = "test")
-
+    test("メッセージ ID が数字でない場合、ユースケースを実行せずに次のメッセージを処理する") {
         // execute
-        listOf("test", "1477993825762017321").forEach {
+        listOf(
+            "create" to "{\"messageId\": \"test\", \"amount\": 1000, \"payer\": \"DIRECT_DEBIT\", \"category\": \"RENT\", \"date\": \"2026-01-01\", \"memo\": \"test\"}",
+            "delete" to "{\"createMessageId\": \"test\", \"deleteMessageId\": \"3\"}",
+            "delete" to "{\"createMessageId\": \"1477993825762017321\", \"deleteMessageId\": \"test\"}",
+            "delete" to "{\"createMessageId\": \"1477993825762017321\", \"deleteMessageId\": \"3\"}",
+        ).forEach { (eventType, value) ->
             producer.send(
-                ProducerRecord("expenses-api-messaging-bridge", null, "key", "{\"createMessageId\": \"$it\", \"deleteMessageId\": \"3\"}", listOf(RecordHeader("event-type", "delete".toByteArray()))),
+                ProducerRecord("expenses-api-messaging-bridge", null, "key", value, listOf(RecordHeader("event-type", eventType.toByteArray()))),
             ).get()
         }
 
         // assert
         await withPollDelay (Duration.ofSeconds(1)) atMost (Duration.ofSeconds(10)) untilAsserted {
-            verify { deleteExpenseUseCase.execute(param = DeleteExpenseParam(createMessageId = "1477993825762017321", deleteMessageId = "3")) }
+            verify(exactly = 0) { createExpenseUseCase.execute(param = any()) }
+            verify(exactly = 1) { deleteExpenseUseCase.execute(param = any()) }
+            verify { deleteExpenseUseCase.execute(param = DeleteExpenseParam(createMessageId = 1477993825762017321uL, deleteMessageId = 3uL)) }
         }
     }
 })

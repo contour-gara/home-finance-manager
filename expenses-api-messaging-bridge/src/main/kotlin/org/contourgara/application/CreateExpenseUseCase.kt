@@ -1,5 +1,6 @@
 package org.contourgara.application
 
+import dev.kord.common.entity.Snowflake
 import kotlinx.datetime.LocalDate
 import org.contourgara.domain.Expense
 import org.contourgara.domain.ExpenseClient
@@ -50,7 +51,7 @@ class CreateExpenseUseCase(
 }
 
 data class CreateExpenseParam(
-    private val messageId: String,
+    private val messageId: ULong,
     private val amount: Int,
     private val payer: String,
     private val category: String,
@@ -59,7 +60,7 @@ data class CreateExpenseParam(
 ) {
     fun toModel(): Pair<MessageId, Expense> =
         Pair(
-            first = MessageId.of(value = messageId),
+            first = MessageId(value = Snowflake(value = messageId)),
             second = Expense(
                 amount = amount,
                 payer = payer,

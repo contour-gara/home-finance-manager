@@ -30,8 +30,8 @@ class DeleteExpenseUseCaseTest : FunSpec({
     val expenseId = ExpenseId(value = ULID.parseULID(ulidString = "01K4MXEKC0PMTJ8FA055N4SH79"))
     val expenseEventId = ExpenseEventId(value = ULID.parseULID(ulidString = "01KD27JEZQQY88RG18034YZHBV"))
     val param = DeleteExpenseParam(
-        createMessageId = "1478034413110427842",
-        deleteMessageId = "1478034413110427843",
+        createMessageId = 1478034413110427842uL,
+        deleteMessageId = 1478034413110427843uL,
     )
 
     beforeSpec {
@@ -131,7 +131,7 @@ class DeleteExpenseUseCaseTest : FunSpec({
         )
 
         // execute
-        sut.execute(param = param.copy(createMessageId = "1478034413110427844"))
+        sut.execute(param = param.copy(createMessageId = 1478034413110427844uL))
 
         // assert
         verify {
