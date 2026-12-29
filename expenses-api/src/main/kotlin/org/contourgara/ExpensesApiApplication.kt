@@ -18,6 +18,7 @@ import org.contourgara.infrastructure.client.IdClientImpl
 import org.contourgara.infrastructure.repository.ExpenseEventRepositoryImpl
 import org.contourgara.infrastructure.repository.ExpenseRepositoryImpl
 import org.contourgara.infrastructure.repository.ExpensesRepositoryImpl
+import org.contourgara.infrastructure.repository.IdempotencyKeyRepositoryImpl
 import org.contourgara.presentation.configureExpenseRouting
 import org.contourgara.presentation.configureExpensesRouting
 import org.contourgara.presentation.configureGlobalExceptionHandler
@@ -43,6 +44,7 @@ fun Application.module() {
             idClient = IdClientImpl(appConfig = appConfig),
             expenseEventRepository = ExpenseEventRepositoryImpl,
             expensesRepository = ExpensesRepositoryImpl,
+            idempotencyKeyRepository = IdempotencyKeyRepositoryImpl,
         ),
         deleteExpenseUseCase = DeleteExpenseUseCase(
             expenseRepository = ExpenseRepositoryImpl,

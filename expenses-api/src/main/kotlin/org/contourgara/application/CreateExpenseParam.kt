@@ -11,6 +11,7 @@ data class CreateExpenseParam(
     private val category: String,
     private val date: LocalDate,
     private val memo: String,
+    val idempotencyKey: String? = null,
 ) {
     fun toModel(expenseId: String): EitherNel<Error, Expense> =
         Expense.of(
