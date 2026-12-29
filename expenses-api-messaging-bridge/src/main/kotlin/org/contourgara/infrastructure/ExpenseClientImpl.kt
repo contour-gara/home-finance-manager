@@ -68,7 +68,7 @@ class ExpenseClientImpl(
                 }
                 .also {
                     if (it.status in setOf(HttpStatusCode.BadRequest, HttpStatusCode.UnprocessableEntity)) throw it.toUnrecoverableException()
-                    if (!it.status.isSuccess()) throw RuntimeException("Bad Request")
+                    if (!it.status.isSuccess()) throw RuntimeException("The expense API returned an unexpected HTTP status.: status = ${it.status}")
                 }
                 .body<CreateExpenseResponse>()
                 .let {
@@ -85,7 +85,7 @@ class ExpenseClientImpl(
                 .delete(urlString = "/expense/${expenseId.value}")
                 .also {
                     if (it.status in setOf(HttpStatusCode.BadRequest, HttpStatusCode.NotFound)) throw it.toUnrecoverableException()
-                    if (!it.status.isSuccess()) throw RuntimeException("Bad Request")
+                    if (!it.status.isSuccess()) throw RuntimeException("The expense API returned an unexpected HTTP status.: status = ${it.status}")
                 }
                 .body<DeleteExpenseResponse>()
                 .let {

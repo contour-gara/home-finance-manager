@@ -8,12 +8,15 @@ import org.contourgara.domain.MessageClient
 import org.contourgara.domain.MessageId
 import org.contourgara.domain.UnrecoverableException
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import org.slf4j.LoggerFactory
 
 class DeleteExpenseUseCase(
     private val expenseIdRepository: ExpenseIdRepository,
     private val expenseClient: ExpenseClient,
     private val messageClient: MessageClient,
 ) {
+    private val log = LoggerFactory.getLogger(DeleteExpenseUseCase::class.java)
+
     fun execute(param: DeleteExpenseParam) =
         param
             .toModel()
@@ -21,6 +24,7 @@ class DeleteExpenseUseCase(
                 try {
                     delete(createMessageId = createMessageId, deleteMessageId = deleteMessageId)
                 } catch (e: UnrecoverableException) {
+                    log.error("Skipped: messageId = ${deleteMessageId.value}", e)
                     messageClient.replyFailureDeleteExpense(messageId = deleteMessageId, reason = e.message)
                 }
             }

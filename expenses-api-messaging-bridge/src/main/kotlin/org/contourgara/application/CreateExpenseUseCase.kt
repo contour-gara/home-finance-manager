@@ -11,6 +11,7 @@ import org.contourgara.domain.MessageId
 import org.contourgara.domain.ProcessedMessageIdRepository
 import org.contourgara.domain.UnrecoverableException
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import org.slf4j.LoggerFactory
 
 class CreateExpenseUseCase(
     private val processedMessageIdRepository: ProcessedMessageIdRepository,
@@ -18,6 +19,8 @@ class CreateExpenseUseCase(
     private val expenseIdRepository: ExpenseIdRepository,
     private val messageClient: MessageClient,
 ) {
+    private val log = LoggerFactory.getLogger(CreateExpenseUseCase::class.java)
+
     fun execute(param: CreateExpenseParam) =
         param
             .toModel()
@@ -25,6 +28,7 @@ class CreateExpenseUseCase(
                 try {
                     create(messageId = messageId, expense = expense)
                 } catch (e: UnrecoverableException) {
+                    log.error("Skipped: messageId = ${messageId.value}", e)
                     messageClient.replyFailureCreateExpense(messageId = messageId, reason = e.message)
                 }
             }

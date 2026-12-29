@@ -13,6 +13,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.extensions.wiremock.ListenerMode
 import io.kotest.extensions.wiremock.WireMockListener
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldNotBeInstanceOf
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.datetime.LocalDate
@@ -121,7 +122,7 @@ class ExpenseClientImplTest : FunSpec({
     }
 
     listOf(404, 500).forEach { status ->
-        test("支出作成エンドポイントにリクエストを行い、$status が返る場合、RuntimeException を投げる") {
+        test("支出作成エンドポイントにリクエストを行い、$status が返る場合、ステータスを含む RuntimeException を投げる") {
             // setup
             val expensesApiMessagingBridgeConfig = ExpensesApiMessagingBridgeConfig(
                 datasourceUrl = "test",
@@ -155,7 +156,7 @@ class ExpenseClientImplTest : FunSpec({
             // execute & assert
             shouldThrowExactly<RuntimeException> {
                 sut.create(expense = expense, idempotencyKey = IdempotencyKey(value = Uuid.parse(uuidString = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")))
-            }
+            }.message shouldContain "status = $status"
         }
     }
 
@@ -229,37 +230,66 @@ class ExpenseClientImplTest : FunSpec({
         }
     }
 
-    listOf(404, 500).forEach { status ->
-        test("支出削除エンドポイントにリクエストを行い、エラーの内容がない $status が返る場合、UnrecoverableException 以外の例外を投げる") {
-            // setup
-            val expensesApiMessagingBridgeConfig = ExpensesApiMessagingBridgeConfig(
-                datasourceUrl = "test",
-                datasourceUser = "test",
-                datasourcePassword = "test",
-                expensesApiBaseUrl = wireMockServer.baseUrl(),
-                discordBotToken = "test",
-                discordChannelId = "test",
-                kafkaBootstrapServer = "test",
-                consumerAutoOffsetReset = "test",
-            )
+    test("支出削除エンドポイントにリクエストを行い、エラーの内容がない 404 が返る場合、UnrecoverableException 以外の例外を投げる") {
+        // setup
+        val expensesApiMessagingBridgeConfig = ExpensesApiMessagingBridgeConfig(
+            datasourceUrl = "test",
+            datasourceUser = "test",
+            datasourcePassword = "test",
+            expensesApiBaseUrl = wireMockServer.baseUrl(),
+            discordBotToken = "test",
+            discordChannelId = "test",
+            kafkaBootstrapServer = "test",
+            consumerAutoOffsetReset = "test",
+        )
 
-            wireMockServer.stubFor(
-                delete(urlPathEqualTo("/expense/01K5EZVS4SQ695EMPX61GM7KHW"))
-                    .willReturn(
-                        aResponse()
-                            .withStatus(status),
-                    ),
-            )
+        wireMockServer.stubFor(
+            delete(urlPathEqualTo("/expense/01K5EZVS4SQ695EMPX61GM7KHW"))
+                .willReturn(
+                    aResponse()
+                        .withStatus(404),
+                ),
+        )
 
-            val expenseId = ExpenseId(value = ULID.parseULID(ulidString = "01K5EZVS4SQ695EMPX61GM7KHW"))
+        val expenseId = ExpenseId(value = ULID.parseULID(ulidString = "01K5EZVS4SQ695EMPX61GM7KHW"))
 
-            val sut = ExpenseClientImpl(expensesApiMessagingBridgeConfig)
+        val sut = ExpenseClientImpl(expensesApiMessagingBridgeConfig)
 
-            // execute & assert
-            shouldThrow<RuntimeException> {
-                sut.delete(expenseId = expenseId)
-            }.shouldNotBeInstanceOf<UnrecoverableException>()
-        }
+        // execute & assert
+        shouldThrow<RuntimeException> {
+            sut.delete(expenseId = expenseId)
+        }.shouldNotBeInstanceOf<UnrecoverableException>()
+    }
+
+    test("支出削除エンドポイントにリクエストを行い、500 が返る場合、ステータスを含む RuntimeException を投げる") {
+        // setup
+        val expensesApiMessagingBridgeConfig = ExpensesApiMessagingBridgeConfig(
+            datasourceUrl = "test",
+            datasourceUser = "test",
+            datasourcePassword = "test",
+            expensesApiBaseUrl = wireMockServer.baseUrl(),
+            discordBotToken = "test",
+            discordChannelId = "test",
+            kafkaBootstrapServer = "test",
+            consumerAutoOffsetReset = "test",
+        )
+
+        wireMockServer.stubFor(
+            delete(urlPathEqualTo("/expense/01K5EZVS4SQ695EMPX61GM7KHW"))
+                .willReturn(
+                    aResponse()
+                        .withStatus(500),
+                ),
+        )
+
+        val expenseId = ExpenseId(value = ULID.parseULID(ulidString = "01K5EZVS4SQ695EMPX61GM7KHW"))
+
+        val sut = ExpenseClientImpl(expensesApiMessagingBridgeConfig)
+
+        // execute & assert
+        shouldThrowExactly<RuntimeException> {
+            sut.delete(expenseId = expenseId)
+        }.message shouldContain "status = 500"
     }
 
     test("支出作成エンドポイントの応答がタイムアウトより遅い場合、例外を投げる") {
