@@ -7,6 +7,8 @@ import kotlinx.serialization.json.Json
 import org.apache.kafka.clients.consumer.ConsumerConfig
 import org.apache.kafka.clients.consumer.ConsumerRecord
 import org.apache.kafka.clients.consumer.KafkaConsumer
+import org.apache.kafka.clients.consumer.OffsetAndMetadata
+import org.apache.kafka.common.TopicPartition
 import org.apache.kafka.common.serialization.StringDeserializer
 import org.contourgara.ExpensesApiMessagingBridgeConfig
 import org.contourgara.application.CreateExpenseParam
@@ -31,6 +33,7 @@ class Consumer(
                 ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG to StringDeserializer::class.java.name,
                 ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG to StringDeserializer::class.java.name,
                 ConsumerConfig.AUTO_OFFSET_RESET_CONFIG to expensesApiMessagingBridgeConfig.consumerAutoOffsetReset,
+                ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG to false,
             ),
         )
             .use { consumer ->
@@ -49,6 +52,7 @@ class Consumer(
 
                                 else -> log.debug("Unknown event-type: $eventType")
                             }
+                            consumer.commitSync(mapOf(TopicPartition(record.topic(), record.partition()) to OffsetAndMetadata(record.offset() + 1)))
                         }
                 }
             }
