@@ -62,6 +62,36 @@ class ExpenseIdRepositoryImplTest : FunSpec({
             .value("message_id").isEqualTo("1478034413110427842")
     }
 
+    test("保存済みの支出 ID、メッセージ ID をもう一度保存した場合、エラーにならず 1 件のままになる") {
+        // setup
+        dbSetup(
+            to = DriverManagerDestination(mysql.jdbcUrl, mysql.username, mysql.password),
+        ) {
+            insertInto("processed_message_id") {
+                columns("message_id")
+                values("1478034413110427842")
+            }
+            insertInto("expense_id") {
+                columns("expense_id", "message_id")
+                values("01K4MXEKC0PMTJ8FA055N4SH79", "1478034413110427842")
+            }
+        }
+            .launch()
+
+        val expenseId = ExpenseId(value = ULID.parseULID(ulidString = "01K4MXEKC0PMTJ8FA055N4SH79"))
+        val messageId = MessageId(value = Snowflake(value = 1478034413110427842))
+
+        // execute
+        transaction { sut.save(expenseId = expenseId, messageId = messageId) }
+
+        // assert
+        assertThat(assertDbConnection.table("expense_id").build())
+            .hasNumberOfRows(1)
+            .row(0)
+            .value("expense_id").isEqualTo("01K4MXEKC0PMTJ8FA055N4SH79")
+            .value("message_id").isEqualTo("1478034413110427842")
+    }
+
     test("メッセージ ID に紐づいた支出 ID がある場合、支出 ID が返す") {
         // setup
         dbSetup(

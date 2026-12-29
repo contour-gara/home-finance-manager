@@ -141,4 +141,62 @@ class CreateExpenseUseCaseTest : FunSpec({
             .value("expense_id").isEqualTo("01K4MXEKC0PMTJ8FA055N4SH79")
             .value("message_id").isEqualTo("1478034413110427842")
     }
+
+    test("支出の作成に失敗したメッセージをもう一度処理した場合、同じ冪等キーで支出を作成し、対応を保存して返信する") {
+        // setup
+        val expenseClient = mockk<ExpenseClient>()
+        every { expenseClient.create(expense = expense, idempotencyKey = idempotencyKey) } throws
+            RuntimeException("test") andThen
+            Pair(first = expenseId, second = expenseEventId)
+        val messageClient = mockk<MessageClient>(relaxUnitFun = true)
+
+        val sut = CreateExpenseUseCase(
+            processedMessageIdRepository = ProcessedMessageIdRepositoryImpl,
+            expenseClient = expenseClient,
+            expenseIdRepository = ExpenseIdRepositoryImpl,
+            messageClient = messageClient,
+        )
+        shouldThrow<RuntimeException> { sut.execute(param = param) }
+
+        // execute
+        sut.execute(param = param)
+
+        // assert
+        assertThat(assertDbConnection.table("expense_id").build())
+            .hasNumberOfRows(1)
+            .row(0)
+            .value("expense_id").isEqualTo("01K4MXEKC0PMTJ8FA055N4SH79")
+            .value("message_id").isEqualTo("1478034413110427842")
+        verify {
+            messageClient.replySuccessCreateExpense(messageId = messageId, expenseId = expenseId, expenseEventId = expenseEventId)
+        }
+    }
+
+    test("返信に失敗したメッセージをもう一度処理した場合、エラーにならず、支出 ID とメッセージ ID の対応は 1 件のままになる") {
+        // setup
+        val expenseClient = mockk<ExpenseClient>()
+        every { expenseClient.create(expense = expense, idempotencyKey = idempotencyKey) } returns Pair(first = expenseId, second = expenseEventId)
+        val messageClient = mockk<MessageClient>()
+        every {
+            messageClient.replySuccessCreateExpense(messageId = messageId, expenseId = expenseId, expenseEventId = expenseEventId)
+        } throws RuntimeException("test") andThen Unit
+
+        val sut = CreateExpenseUseCase(
+            processedMessageIdRepository = ProcessedMessageIdRepositoryImpl,
+            expenseClient = expenseClient,
+            expenseIdRepository = ExpenseIdRepositoryImpl,
+            messageClient = messageClient,
+        )
+        shouldThrow<RuntimeException> { sut.execute(param = param) }
+
+        // execute
+        sut.execute(param = param)
+
+        // assert
+        assertThat(assertDbConnection.table("expense_id").build())
+            .hasNumberOfRows(1)
+            .row(0)
+            .value("expense_id").isEqualTo("01K4MXEKC0PMTJ8FA055N4SH79")
+            .value("message_id").isEqualTo("1478034413110427842")
+    }
 })

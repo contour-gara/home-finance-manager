@@ -43,4 +43,19 @@ class ProcessedMessageIdRepositoryImplTest : FunSpec({
             .row(0)
             .value("message_id").isEqualTo("1478034413110427842")
     }
+
+    test("保存済みのメッセージ ID をもう一度保存した場合、エラーにならず 1 件のままになる") {
+        // setup
+        val messageId = MessageId(value = Snowflake(value = 1478034413110427842))
+        transaction { sut.save(messageId = messageId) }
+
+        // execute
+        transaction { sut.save(messageId = messageId) }
+
+        // assert
+        assertThat(assertDbConnection.table("processed_message_id").build())
+            .hasNumberOfRows(1)
+            .row(0)
+            .value("message_id").isEqualTo("1478034413110427842")
+    }
 })

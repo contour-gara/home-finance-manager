@@ -5,14 +5,14 @@ import org.contourgara.domain.ExpenseIdRepository
 import org.contourgara.domain.MessageId
 import org.contourgara.infrastructure.ExpenseIdTable.expenseIdColumn
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
+import org.jetbrains.exposed.v1.jdbc.upsert
 import ulid.ULID
 
 object ExpenseIdRepositoryImpl : ExpenseIdRepository {
     override fun save(expenseId: ExpenseId, messageId: MessageId) =
         ExpenseIdTable
-            .insert {
+            .upsert {
                 it[expenseIdColumn] = expenseId.value.toString()
                 it[messageIdColumn] = messageId.value.toString()
             }
