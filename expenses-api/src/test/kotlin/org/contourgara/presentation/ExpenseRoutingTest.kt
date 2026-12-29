@@ -4,6 +4,7 @@ import io.kotest.assertions.ktor.client.shouldHaveStatus
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.ktor.client.request.delete
+import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
@@ -57,6 +58,61 @@ class ExpenseRoutingTest : FunSpec({
             // execute
             val actual = client.post("/expense") {
                 contentType(ContentType.Application.Json)
+                setBody(
+                    """
+                    {
+                      "amount": 1000,
+                      "payer":"DIRECT_DEBIT",
+                      "category":"RENT",
+                      "date":"2026-01-01",
+                      "memo":"test"
+                    }
+                    """.trimIndent(),
+                )
+            }
+
+            // assert
+            actual shouldHaveStatus 201
+            actual.bodyAsText() shouldBe "{\"expenseId\":\"01K4MXEKC0PMTJ8FA055N4SH79\",\"expenseEventId\":\"01KD27JEZQQY88RG18034YZHBV\"}"
+        }
+    }
+
+    test("Idempotency-Key ヘッダーがある場合、冪等キーをユースケースに渡す") {
+        testApplication {
+            // setup
+            val deleteExpenseUseCase = mockk<DeleteExpenseUseCase>()
+            val createExpenseUseCase = mockk<CreateExpenseUseCase>()
+            every {
+                createExpenseUseCase
+                    .execute(
+                        param = CreateExpenseParam(
+                            amount = 1000,
+                            payer = "DIRECT_DEBIT",
+                            category = "RENT",
+                            date = LocalDate(year = 2026, month = 1, day = 1),
+                            memo = "test",
+                            idempotencyKey = "test-idempotency",
+                        ),
+                    )
+            } returns CreateExpenseDto(
+                expenseId = ULID.parseULID("01K4MXEKC0PMTJ8FA055N4SH79"),
+                expenseEventId = ULID.parseULID("01KD27JEZQQY88RG18034YZHBV"),
+            )
+
+            application {
+                install(plugin = ContentNegotiation) {
+                    json()
+                }
+                configureExpenseRouting(
+                    createExpenseUseCase = createExpenseUseCase,
+                    deleteExpenseUseCase = deleteExpenseUseCase,
+                )
+            }
+
+            // execute
+            val actual = client.post("/expense") {
+                contentType(ContentType.Application.Json)
+                header("Idempotency-Key", "test-idempotency")
                 setBody(
                     """
                     {

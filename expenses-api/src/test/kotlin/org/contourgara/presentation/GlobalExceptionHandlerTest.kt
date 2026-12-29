@@ -19,6 +19,7 @@ import org.contourgara.application.CreateExpenseUseCase
 import org.contourgara.application.DeleteExpenseUseCase
 import org.contourgara.domain.ExpenseAlreadyDeletedException
 import org.contourgara.domain.ExpenseNotFoundException
+import org.contourgara.domain.IdempotencyKeyReusedException
 import org.contourgara.domain.ValidationException
 
 class GlobalExceptionHandlerTest : FunSpec({
@@ -184,6 +185,44 @@ class GlobalExceptionHandlerTest : FunSpec({
             actual shouldHaveStatus 400
             actual.bodyAsText() shouldBe
                 """{"type":"org.contourgara.domain.ExpenseAlreadyDeletedException","title":"test","errors":[{"detail":"test"}]}"""
+        }
+    }
+
+    test("IdempotencyKeyReusedException が発生した場合、ステータス 422 と適切なエラーレスポンスが返却される") {
+        testApplication {
+            // setup
+            val deleteExpenseUseCase = mockk<DeleteExpenseUseCase>()
+            val createExpenseUseCase = mockk<CreateExpenseUseCase>()
+            every { createExpenseUseCase.execute(any()) } throws IdempotencyKeyReusedException(title = "test", errors = listOf("test"))
+
+            application {
+                install(plugin = ContentNegotiation) {
+                    json()
+                }
+                configureExpenseRouting(createExpenseUseCase = createExpenseUseCase, deleteExpenseUseCase = deleteExpenseUseCase)
+                configureGlobalExceptionHandler()
+            }
+
+            // execute
+            val actual = client.post("/expense") {
+                contentType(ContentType.Application.Json)
+                setBody(
+                    """
+                    {
+                      "amount": 1000,
+                      "payer":"DIRECT_DEBIT",
+                      "category":"RENT",
+                      "date":"2026-01-01",
+                      "memo":"test"
+                    }
+                    """.trimIndent(),
+                )
+            }
+
+            // assert
+            actual shouldHaveStatus 422
+            actual.bodyAsText() shouldBe
+                """{"type":"org.contourgara.domain.IdempotencyKeyReusedException","title":"test","errors":[{"detail":"test"}]}"""
         }
     }
 

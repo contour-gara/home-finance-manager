@@ -14,6 +14,7 @@ import kotlinx.serialization.SerializationException
 import org.contourgara.domain.ApplicationException
 import org.contourgara.domain.ExpenseAlreadyDeletedException
 import org.contourgara.domain.ExpenseNotFoundException
+import org.contourgara.domain.IdempotencyKeyReusedException
 import org.contourgara.domain.ValidationException
 
 @OptIn(ExperimentalSerializationApi::class)
@@ -73,6 +74,14 @@ fun Application.configureGlobalExceptionHandler() {
             call.application.environment.log.error(cause)
             call.respond(
                 status = HttpStatusCode.BadRequest,
+                message = cause.toResponse(),
+            )
+        }
+
+        exception<IdempotencyKeyReusedException> { call, cause ->
+            call.application.environment.log.error(cause)
+            call.respond(
+                status = HttpStatusCode.UnprocessableEntity,
                 message = cause.toResponse(),
             )
         }

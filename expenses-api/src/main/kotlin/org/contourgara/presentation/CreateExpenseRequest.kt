@@ -12,12 +12,13 @@ data class CreateExpenseRequest(
     private val date: LocalDate,
     private val memo: String,
 ) {
-    fun toParam(): CreateExpenseParam =
+    fun toParam(idempotencyKey: String?): CreateExpenseParam =
         CreateExpenseParam(
             amount = amount,
             payer = payer,
             category = category,
             date = date,
             memo = memo,
+            idempotencyKey = idempotencyKey,
         )
 }

@@ -22,7 +22,7 @@ fun Application.configureExpenseRouting(
             post {
                 call
                     .receive<CreateExpenseRequest>()
-                    .toParam()
+                    .toParam(idempotencyKey = call.request.headers["Idempotency-Key"])
                     .let {
                         createExpenseUseCase
                             .execute(

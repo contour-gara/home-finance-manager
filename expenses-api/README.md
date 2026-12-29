@@ -7,6 +7,7 @@
 ```shell
 curl -v -X POST http://localhost:28080/expense \
   -H "Content-Type: application/json" \
+  -H "Idempotency-Key: $(uuidgen)" \
   -d '{
     "amount":"100",
     "payer":"DIRECT_DEBIT",
