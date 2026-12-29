@@ -12,6 +12,7 @@ steps {
     glob = List("mise.toml", "mise.lock")
     check = "mise lock --check"
   }
+  ["hadolint"] = Builtins.hadolint
   ["eslint"] = (Builtins.eslint) {
     dir = "expenses-api/frontend"
     prefix = List("npm", "exec", "--no", "--")

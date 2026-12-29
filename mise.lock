@@ -68,6 +68,23 @@ checksum_source = "mise-versions"
 url = "https://github.com/gradle/gradle-distributions/releases/download/v9.8.2/gradle-9.8.2-bin.zip"
 url_api = "https://api.github.com/repos/gradle/gradle-distributions/releases/assets/656830895"
 
+[[tools.hadolint]]
+version = "2.18.0"
+backend = "aqua:hadolint/hadolint"
+specifiers = ["2.18.0"]
+
+[tools.hadolint."platforms.linux-x64"]
+checksum = "sha256:5b4c1223c8490760ac79cc6993233a265c6f939ebd76c6abe86b4780b4753c68"
+url = "https://github.com/hadolint/hadolint/releases/download/v2.18.0/hadolint-linux-x86_64"
+url_api = "https://api.github.com/repos/hadolint/hadolint/releases/assets/955624819"
+provenance = "github-attestations"
+
+[tools.hadolint."platforms.macos-arm64"]
+checksum = "sha256:0b79ded0a6621e0b5d2b03c793dfc7e3112ec6ec56e63505aa9ad16a5eb38bb1"
+url = "https://github.com/hadolint/hadolint/releases/download/v2.18.0/hadolint-macos-arm64"
+url_api = "https://api.github.com/repos/hadolint/hadolint/releases/assets/955624824"
+provenance = "github-attestations"
+
 [[tools.hk]]
 version = "2.19.0"
 backend = "packslip:github.com/jdx/hk"

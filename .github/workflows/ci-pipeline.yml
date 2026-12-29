@@ -27,7 +27,7 @@ jobs:
       - name: mise install
         uses: jdx/mise-action@v5.7.1
         with:
-          install_args: arbitre betterleaks gh-actions-lock gradle hk java node shellcheck
+          install_args: arbitre betterleaks gh-actions-lock gradle hadolint hk java node shellcheck
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6.5.0
       - name: Cache npm
