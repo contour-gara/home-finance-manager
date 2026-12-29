@@ -64,8 +64,6 @@ fun List<Error>.toException(): ApplicationException =
         )
     }
 
-// TODO: ExpenseDuplicateError
-
 sealed class ApplicationException(
     open val title: String,
     open val errors: List<String>,
