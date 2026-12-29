@@ -14,7 +14,7 @@ data class ExpensesApiMessagingBridgeConfig(
     val consumerAutoOffsetReset: String,
     val topicName: String = "expenses-api-messaging-bridge",
     val consumerGroupId: String = "expenses-api-messaging-bridge",
-    val expensesApiRequestTimeout: Duration = 60.seconds,
+    val expensesApiRequestTimeout: Duration = 90.seconds,
 ) {
     companion object {
         fun fromEnvironment(): ExpensesApiMessagingBridgeConfig =

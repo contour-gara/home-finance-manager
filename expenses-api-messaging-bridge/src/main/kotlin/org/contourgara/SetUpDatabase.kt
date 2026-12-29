@@ -25,7 +25,7 @@ fun setUpDatabase(expensesApiMessagingBridgeConfig: ExpensesApiMessagingBridgeCo
                 jdbcUrl = expensesApiMessagingBridgeConfig.datasourceUrl
                 username = expensesApiMessagingBridgeConfig.datasourceUser
                 password = expensesApiMessagingBridgeConfig.datasourcePassword
-                addDataSourceProperty("socketTimeout", 10.seconds.inWholeMilliseconds)
+                addDataSourceProperty("socketTimeout", 10.seconds.inWholeMilliseconds.toString())
             },
         ),
     )

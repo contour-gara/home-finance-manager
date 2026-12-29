@@ -33,6 +33,6 @@ private fun createDataSource(appConfig: AppConfig): HikariDataSource =
             jdbcUrl = appConfig.datasourceUrl
             username = appConfig.datasourceUser
             password = appConfig.datasourcePassword
-            addDataSourceProperty("socketTimeout", 10.seconds.inWholeMilliseconds)
+            addDataSourceProperty("socketTimeout", 10.seconds.inWholeMilliseconds.toString())
         },
     )
