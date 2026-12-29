@@ -13,27 +13,25 @@ class DeleteExpenseUseCase(
     private val messageClient: MessageClient,
 ) {
     fun execute(param: DeleteExpenseParam) =
-        transaction {
-            param
-                .toModel()
-                .let { (createMessageId, deleteMessageId) ->
-                    Pair(
-                        first = deleteMessageId,
-                        second = expenseIdRepository.findByMessageId(messageId = createMessageId),
-                    )
-                }
-                .let { (deleteMessageId, expenseId) ->
-                    Triple(
-                        first = deleteMessageId,
-                        second = expenseId,
-                        third = expenseClient.delete(expenseId = expenseId),
-                    )
-                }
-                .let { (deleteMessageId, expenseId, expenseEventId) ->
-                    messageClient.replySuccessDeleteExpense(messageId = deleteMessageId, expenseId = expenseId, expenseEventId = expenseEventId)
-                }
-                .let { Unit }
-        }
+        param
+            .toModel()
+            .let { (createMessageId, deleteMessageId) ->
+                Pair(
+                    first = deleteMessageId,
+                    second = transaction { expenseIdRepository.findByMessageId(messageId = createMessageId) },
+                )
+            }
+            .let { (deleteMessageId, expenseId) ->
+                Triple(
+                    first = deleteMessageId,
+                    second = expenseId,
+                    third = expenseClient.delete(expenseId = expenseId),
+                )
+            }
+            .let { (deleteMessageId, expenseId, expenseEventId) ->
+                messageClient.replySuccessDeleteExpense(messageId = deleteMessageId, expenseId = expenseId, expenseEventId = expenseEventId)
+            }
+            .let { Unit }
 }
 
 data class DeleteExpenseParam(

@@ -5,6 +5,7 @@ import com.ninja_squad.dbsetup_kotlin.dbSetup
 import org.flywaydb.core.Flyway
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.testcontainers.mysql.MySQLContainer
+import java.sql.DriverManager
 
 object DbTestHelper {
     fun migrateAndConnect(mysql: MySQLContainer) {
@@ -37,4 +38,13 @@ object DbTestHelper {
             )
         }.launch()
     }
+
+    fun killAllConnections(url: String, user: String, password: String) =
+        DriverManager.getConnection(url, user, password).use { connection ->
+            connection
+                .createStatement()
+                .executeQuery("SELECT id FROM information_schema.processlist WHERE id <> CONNECTION_ID()")
+                .use { generateSequence { if (it.next()) it.getLong("id") else null }.toList() }
+                .forEach { connection.createStatement().execute("KILL $it") }
+        }
 }
