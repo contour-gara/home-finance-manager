@@ -17,29 +17,32 @@ class CreateExpenseUseCase(
     private val messageClient: MessageClient,
 ) {
     fun execute(param: CreateExpenseParam) =
-        transaction {
-            param
-                .toModel()
-                .also { (messageId, _) ->
-                    println("execute usecase")
+        param
+            .toModel()
+            .also { (messageId, _) ->
+                println("execute usecase")
+                transaction {
                     processedMessageIdRepository
                         .save(messageId = messageId)
                 }
-                .let { (messageId, expense) ->
-                    val (expenseId, expenseEventId) = expenseClient
-                        .create(expense = expense)
-                    Triple(first = messageId, second = expenseId, third = expenseEventId)
-                }
-                .also { (messageId, expenseId, _) ->
+            }
+            .let { (messageId, expense) ->
+                // DB エラーで transaction が再実行され支出が重複登録されるため、支出の作成は外で呼ぶ
+                val (expenseId, expenseEventId) = expenseClient
+                    .create(expense = expense)
+                Triple(first = messageId, second = expenseId, third = expenseEventId)
+            }
+            .also { (messageId, expenseId, _) ->
+                transaction {
                     expenseIdRepository
                         .save(expenseId = expenseId, messageId = messageId)
                 }
-                .also { (messageId, expenseId, expenseEventId) ->
-                    messageClient
-                        .replySuccessCreateExpense(messageId = messageId, expenseId = expenseId, expenseEventId = expenseEventId)
-                }
-                .let { Unit }
-        }
+            }
+            .also { (messageId, expenseId, expenseEventId) ->
+                messageClient
+                    .replySuccessCreateExpense(messageId = messageId, expenseId = expenseId, expenseEventId = expenseEventId)
+            }
+            .let { Unit }
 }
 
 data class CreateExpenseParam(
