@@ -5,4 +5,5 @@ interface MessageClient {
     fun replySuccessDeleteExpense(messageId: MessageId, expenseId: ExpenseId, expenseEventId: ExpenseEventId)
     fun replyFailureCreateExpense(messageId: MessageId, reason: String)
     fun replyFailureDeleteExpense(messageId: MessageId, reason: String)
+    fun postCanceledCreateExpense(expenseId: ExpenseId, expense: Expense)
 }

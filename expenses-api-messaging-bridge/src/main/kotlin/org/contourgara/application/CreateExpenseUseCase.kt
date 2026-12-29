@@ -8,6 +8,7 @@ import org.contourgara.domain.ExpenseIdRepository
 import org.contourgara.domain.IdempotencyKey
 import org.contourgara.domain.MessageClient
 import org.contourgara.domain.MessageId
+import org.contourgara.domain.MessageNotFoundException
 import org.contourgara.domain.ProcessedMessageIdRepository
 import org.contourgara.domain.UnrecoverableException
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -47,8 +48,14 @@ class CreateExpenseUseCase(
                 }
             }
             .also { (expenseId, expenseEventId) ->
-                messageClient
-                    .replySuccessCreateExpense(messageId = messageId, expenseId = expenseId, expenseEventId = expenseEventId)
+                try {
+                    messageClient
+                        .replySuccessCreateExpense(messageId = messageId, expenseId = expenseId, expenseEventId = expenseEventId)
+                } catch (e: MessageNotFoundException) {
+                    expenseClient.delete(expenseId = expenseId)
+                    log.warn("Canceled: messageId = ${messageId.value}", e)
+                    messageClient.postCanceledCreateExpense(expenseId = expenseId, expense = expense)
+                }
             }
     }
 }

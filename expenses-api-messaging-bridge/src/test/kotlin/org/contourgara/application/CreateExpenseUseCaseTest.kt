@@ -22,6 +22,7 @@ import org.contourgara.domain.ExpenseIdRepository
 import org.contourgara.domain.IdempotencyKey
 import org.contourgara.domain.MessageClient
 import org.contourgara.domain.MessageId
+import org.contourgara.domain.MessageNotFoundException
 import org.contourgara.domain.UnrecoverableException
 import org.contourgara.infrastructure.DbTestHelper
 import org.contourgara.infrastructure.ExpenseIdRepositoryImpl
@@ -118,7 +119,7 @@ class CreateExpenseUseCaseTest : FunSpec({
             .value("message_id").isEqualTo("1478034413110427842")
     }
 
-    test("返信に失敗した場合も、支出 ID とメッセージ ID の対応を残す") {
+    test("返信に失敗した場合も、支出を取り消さず、支出 ID とメッセージ ID の対応を残す") {
         // setup
         val expenseClient = mockk<ExpenseClient>()
         every { expenseClient.create(expense = expense, idempotencyKey = idempotencyKey) } returns Pair(first = expenseId, second = expenseEventId)
@@ -138,11 +139,38 @@ class CreateExpenseUseCaseTest : FunSpec({
         shouldThrow<RuntimeException> { sut.execute(param = param) }
 
         // assert
+        verify(exactly = 0) { expenseClient.delete(expenseId = expenseId) }
         assertThat(assertDbConnection.table("expense_id").build())
             .hasNumberOfRows(1)
             .row(0)
             .value("expense_id").isEqualTo("01K4MXEKC0PMTJ8FA055N4SH79")
             .value("message_id").isEqualTo("1478034413110427842")
+    }
+
+    test("元のメッセージが消えていて返信できない場合、支出を削除し、取り消したことを投稿する") {
+        // setup
+        val expenseClient = mockk<ExpenseClient>()
+        every { expenseClient.create(expense = expense, idempotencyKey = idempotencyKey) } returns Pair(first = expenseId, second = expenseEventId)
+        every { expenseClient.delete(expenseId = expenseId) } returns ExpenseEventId(value = ULID.parseULID(ulidString = "01KD27JEZQQY88RG18034YZHBW"))
+        val messageClient = mockk<MessageClient>()
+        every {
+            messageClient.replySuccessCreateExpense(messageId = messageId, expenseId = expenseId, expenseEventId = expenseEventId)
+        } throws MessageNotFoundException(message = "test")
+        every { messageClient.postCanceledCreateExpense(expenseId = expenseId, expense = expense) } returns Unit
+
+        val sut = CreateExpenseUseCase(
+            processedMessageIdRepository = ProcessedMessageIdRepositoryImpl,
+            expenseClient = expenseClient,
+            expenseIdRepository = ExpenseIdRepositoryImpl,
+            messageClient = messageClient,
+        )
+
+        // execute
+        sut.execute(param = param)
+
+        // assert
+        verify { expenseClient.delete(expenseId = expenseId) }
+        verify { messageClient.postCanceledCreateExpense(expenseId = expenseId, expense = expense) }
     }
 
     test("支出の作成に失敗したメッセージをもう一度処理した場合、同じ冪等キーで支出を作成し、対応を保存して返信する") {
