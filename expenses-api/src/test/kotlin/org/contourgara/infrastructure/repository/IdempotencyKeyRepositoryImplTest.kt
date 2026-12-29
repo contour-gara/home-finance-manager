@@ -19,6 +19,7 @@ import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.testcontainers.mysql.MySQLContainer
 import ulid.ULID
 import java.sql.SQLException
+import kotlin.uuid.Uuid
 
 class IdempotencyKeyRepositoryImplTest : FunSpec({
     lateinit var assertDbConnection: AssertDbConnection
@@ -52,7 +53,7 @@ class IdempotencyKeyRepositoryImplTest : FunSpec({
         // execute
         transaction {
             sut.save(
-                idempotencyKey = IdempotencyKey(value = "test-idempotency"),
+                idempotencyKey = IdempotencyKey(value = Uuid.parse(uuidString = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")),
                 expenseEventId = ExpenseEventId(value = ULID.parseULID(ulidString = "01KD27JEZQQY88RG18034YZHBV")),
             )
         }
@@ -61,7 +62,7 @@ class IdempotencyKeyRepositoryImplTest : FunSpec({
         assertThat(assertDbConnection.table("idempotency_key").build())
             .hasNumberOfRows(1)
             .row(0)
-            .value("idempotency_key").isEqualTo("test-idempotency")
+            .value("idempotency_key").isEqualTo("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
             .value("expense_event_id").isEqualTo("01KD27JEZQQY88RG18034YZHBV")
     }
 
@@ -77,7 +78,7 @@ class IdempotencyKeyRepositoryImplTest : FunSpec({
             }
             insertInto("idempotency_key") {
                 columns("idempotency_key", "expense_event_id")
-                values("test-idempotency", "01KD27JEZQQY88RG18034YZHBV")
+                values("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "01KD27JEZQQY88RG18034YZHBV")
             }
         }
             .launch()
@@ -86,7 +87,7 @@ class IdempotencyKeyRepositoryImplTest : FunSpec({
         shouldThrow<SQLException> {
             transaction {
                 sut.save(
-                    idempotencyKey = IdempotencyKey(value = "test-idempotency"),
+                    idempotencyKey = IdempotencyKey(value = Uuid.parse(uuidString = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")),
                     expenseEventId = ExpenseEventId(value = ULID.parseULID(ulidString = "01KDHVD5XTTR9XR4ZAFSSETGXS")),
                 )
             }
@@ -94,14 +95,14 @@ class IdempotencyKeyRepositoryImplTest : FunSpec({
         assertThat(assertDbConnection.table("idempotency_key").build())
             .hasNumberOfRows(1)
             .row(0)
-            .value("idempotency_key").isEqualTo("test-idempotency")
+            .value("idempotency_key").isEqualTo("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
             .value("expense_event_id").isEqualTo("01KD27JEZQQY88RG18034YZHBV")
     }
 
     context("冪等キー検索") {
         test("該当する冪等キーが存在しない場合、null を返す") {
             // execute
-            val actual = transaction { sut.findExpenseEvent(idempotencyKey = IdempotencyKey(value = "test-idempotency")) }
+            val actual = transaction { sut.findExpenseEvent(idempotencyKey = IdempotencyKey(value = Uuid.parse(uuidString = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"))) }
 
             // assert
             actual shouldBe null
@@ -133,13 +134,13 @@ class IdempotencyKeyRepositoryImplTest : FunSpec({
                 }
                 insertInto("idempotency_key") {
                     columns("idempotency_key", "expense_event_id")
-                    values("test-idempotency", "01KD27JEZQQY88RG18034YZHBV")
+                    values("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "01KD27JEZQQY88RG18034YZHBV")
                 }
             }
                 .launch()
 
             // execute
-            val actual = transaction { sut.findExpenseEvent(idempotencyKey = IdempotencyKey(value = "test-idempotency")) }
+            val actual = transaction { sut.findExpenseEvent(idempotencyKey = IdempotencyKey(value = Uuid.parse(uuidString = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"))) }
 
             // assert
             val expected = ExpenseEvent(

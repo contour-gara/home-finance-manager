@@ -91,7 +91,7 @@ class ExpenseRoutingTest : FunSpec({
                             category = "RENT",
                             date = LocalDate(year = 2026, month = 1, day = 1),
                             memo = "test",
-                            idempotencyKey = "test-idempotency",
+                            idempotencyKey = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
                         ),
                     )
             } returns CreateExpenseDto(
@@ -112,7 +112,7 @@ class ExpenseRoutingTest : FunSpec({
             // execute
             val actual = client.post("/expense") {
                 contentType(ContentType.Application.Json)
-                header("Idempotency-Key", "test-idempotency")
+                header("Idempotency-Key", "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
                 setBody(
                     """
                     {

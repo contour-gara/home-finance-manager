@@ -154,7 +154,7 @@ class ExpensesApiApplicationTest : FunSpec({
         suspend fun ApplicationTestBuilder.createExpense(): HttpResponse =
             client.post("/expense") {
                 contentType(ContentType.Application.Json)
-                header("Idempotency-Key", "test-idempotency")
+                header("Idempotency-Key", "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
                 setBody(
                     """
                     {

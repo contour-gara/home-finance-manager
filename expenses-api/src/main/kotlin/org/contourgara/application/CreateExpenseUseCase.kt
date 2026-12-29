@@ -58,7 +58,7 @@ class CreateExpenseUseCase(
                 .findExpenseEvent(idempotencyKey = idempotencyKey)
                 ?.also {
                     ensure(condition = expense.copy(expenseId = it.expenseId) == expenseRepository.findById(expenseId = it.expenseId)) {
-                        nonEmptyListOf(IdempotencyKeyReusedError(idempotencyKey = idempotencyKey.value))
+                        nonEmptyListOf(IdempotencyKeyReusedError(idempotencyKey = idempotencyKey.value.toString()))
                     }
                 }
         }

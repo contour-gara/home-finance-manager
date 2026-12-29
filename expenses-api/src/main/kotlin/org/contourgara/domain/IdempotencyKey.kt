@@ -4,36 +4,26 @@ import arrow.core.EitherNel
 import arrow.core.raise.ExperimentalRaiseAccumulateApi
 import arrow.core.raise.accumulate
 import arrow.core.raise.either
+import kotlin.uuid.Uuid
 
 @JvmInline
 @OptIn(ExperimentalRaiseAccumulateApi::class)
-value class IdempotencyKey(val value: String) {
+value class IdempotencyKey(val value: Uuid) {
     companion object {
-        private const val MAX_LENGTH = 255
-
         fun of(value: String): EitherNel<Error, IdempotencyKey> =
             either {
                 accumulate {
                     ensureOrAccumulate(
-                        condition = value.isNotBlank(),
+                        condition = Uuid.parseOrNull(uuidString = value) != null,
                     ) {
                         ValidationError(
                             pointer = "idempotencyKey",
                             invalidValue = value,
-                            detail = "idempotencyKey must not be blank.",
-                        )
-                    }
-                    ensureOrAccumulate(
-                        condition = value.length <= MAX_LENGTH,
-                    ) {
-                        ValidationError(
-                            pointer = "idempotencyKey",
-                            invalidValue = value,
-                            detail = "idempotencyKey must be $MAX_LENGTH characters or less.",
+                            detail = "value is not a valid UUID format.",
                         )
                     }
                 }
-                IdempotencyKey(value = value)
+                IdempotencyKey(value = Uuid.parse(uuidString = value))
             }
     }
 }

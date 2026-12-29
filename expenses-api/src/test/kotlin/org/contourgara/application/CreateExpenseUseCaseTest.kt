@@ -31,6 +31,7 @@ import org.contourgara.domain.infrastructure.IdempotencyKeyRepository
 import org.jetbrains.exposed.v1.jdbc.Database
 import ulid.ULID
 import java.sql.SQLException
+import kotlin.uuid.Uuid
 
 class CreateExpenseUseCaseTest : FunSpec({
     beforeSpec {
@@ -204,10 +205,10 @@ class CreateExpenseUseCaseTest : FunSpec({
             category = "RENT",
             date = LocalDate(year = 2026, month = 1, day = 1),
             memo = "test",
-            idempotencyKey = "test-idempotency",
+            idempotencyKey = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
         )
 
-        val idempotencyKey = IdempotencyKey(value = "test-idempotency")
+        val idempotencyKey = IdempotencyKey(value = Uuid.parse(uuidString = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"))
         val expenseId = ExpenseId(ULID.parseULID("01K4MXEKC0PMTJ8FA055N4SH79"))
         val expenseEventId = ExpenseEventId(ULID.parseULID("01KD27JEZQQY88RG18034YZHBV"))
 
@@ -329,7 +330,7 @@ class CreateExpenseUseCaseTest : FunSpec({
             // execute & assert
             shouldThrowExactly<IdempotencyKeyReusedException> {
                 sut.execute(param)
-            }.errors shouldBe listOf("The idempotency key was already used for a different request.: idempotencyKey = test-idempotency")
+            }.errors shouldBe listOf("The idempotency key was already used for a different request.: idempotencyKey = aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
         }
 
         test("支出作成メソッドが、冪等キーが不正な場合は支出を作成せず、例外を投げる") {
@@ -348,7 +349,7 @@ class CreateExpenseUseCaseTest : FunSpec({
             // execute & assert
             shouldThrowExactly<ValidationException> {
                 sut.execute(param.copy(idempotencyKey = ""))
-            }.errors shouldBe listOf("idempotencyKey must not be blank.: idempotencyKey = ")
+            }.errors shouldBe listOf("value is not a valid UUID format.: idempotencyKey = ")
         }
 
         test("支出作成メソッドが、同じ冪等キーのリクエストが先に保存されていた場合は、先に保存された支出 ID とイベント ID を返す") {

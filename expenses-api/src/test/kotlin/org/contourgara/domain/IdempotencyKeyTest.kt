@@ -11,24 +11,25 @@ import io.kotest.matchers.shouldBe
 
 class IdempotencyKeyTest : FunSpec({
     context("IdempotencyKey のファクトリーメソッドの動作確認") {
-        test("255 文字の場合、right に IdempotencyKey が返る") {
+        test("UUID にパースできる場合、大文字と小文字を区別せず、right に同じ IdempotencyKey が返る") {
             // execute
-            val actual = IdempotencyKey.of(value = "a".repeat(n = 255))
+            val actual = IdempotencyKey.of(value = "AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA")
 
             // assert
             assertSoftly {
                 actual.shouldBeRight()
-                actual.value shouldBe IdempotencyKey(value = "a".repeat(n = 255))
+                actual shouldBe IdempotencyKey.of(value = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
             }
         }
 
-        data class BlankIdempotencyKeyTestCase(val value: String) : WithDataTestName {
+        data class InvalidUuidTestCase(val value: String) : WithDataTestName {
             override fun dataTestName(): String = "入力が '$value' の場合、ValidationError を返す"
         }
 
         withData(
-            BlankIdempotencyKeyTestCase(value = ""),
-            BlankIdempotencyKeyTestCase(value = " "),
+            InvalidUuidTestCase(value = ""),
+            InvalidUuidTestCase(value = " "),
+            InvalidUuidTestCase(value = "test"),
         ) { (value) ->
             // execute
             val actual = IdempotencyKey.of(value = value)
@@ -40,23 +41,7 @@ class IdempotencyKeyTest : FunSpec({
                 actual.value.first() shouldBe ValidationError(
                     pointer = "idempotencyKey",
                     invalidValue = value,
-                    detail = "idempotencyKey must not be blank.",
-                )
-            }
-        }
-
-        test("256 文字の場合、ValidationError を返す") {
-            // execute
-            val actual = IdempotencyKey.of(value = "a".repeat(n = 256))
-
-            // assert
-            assertSoftly {
-                actual.shouldBeLeft()
-                actual.value shouldHaveSize 1
-                actual.value.first() shouldBe ValidationError(
-                    pointer = "idempotencyKey",
-                    invalidValue = "a".repeat(n = 256),
-                    detail = "idempotencyKey must be 255 characters or less.",
+                    detail = "value is not a valid UUID format.",
                 )
             }
         }

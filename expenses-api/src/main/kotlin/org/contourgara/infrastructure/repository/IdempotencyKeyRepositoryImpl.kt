@@ -17,7 +17,7 @@ object IdempotencyKeyRepositoryImpl : IdempotencyKeyRepository {
     override fun save(idempotencyKey: IdempotencyKey, expenseEventId: ExpenseEventId) =
         IdempotencyKeyTable
             .insert {
-                it[this.idempotencyKey] = idempotencyKey.value
+                it[this.idempotencyKey] = idempotencyKey.value.toString()
                 it[this.expenseEventId] = expenseEventId.value.toString()
             }
             .let { Unit }
@@ -31,7 +31,7 @@ object IdempotencyKeyRepositoryImpl : IdempotencyKeyRepository {
                 ExpenseEventTable.expenseId,
                 ExpenseEventCategoryTable.eventCategory,
             )
-            .where { IdempotencyKeyTable.idempotencyKey eq idempotencyKey.value }
+            .where { IdempotencyKeyTable.idempotencyKey eq idempotencyKey.value.toString() }
             .singleOrNull()
             ?.let {
                 ExpenseEvent(
@@ -43,6 +43,6 @@ object IdempotencyKeyRepositoryImpl : IdempotencyKeyRepository {
 }
 
 private object IdempotencyKeyTable : Table("idempotency_key") {
-    val idempotencyKey = varchar("idempotency_key", 255)
+    val idempotencyKey = varchar("idempotency_key", 36)
     val expenseEventId = varchar("expense_event_id", 26)
 }
