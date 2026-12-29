@@ -5,6 +5,7 @@ import kotlinx.datetime.LocalDate
 import org.contourgara.domain.Expense
 import org.contourgara.domain.ExpenseClient
 import org.contourgara.domain.ExpenseIdRepository
+import org.contourgara.domain.IdempotencyKey
 import org.contourgara.domain.MessageClient
 import org.contourgara.domain.MessageId
 import org.contourgara.domain.ProcessedMessageIdRepository
@@ -29,7 +30,7 @@ class CreateExpenseUseCase(
             .let { (messageId, expense) ->
                 // DB エラーで transaction が再実行され支出が重複登録されるため、支出の作成は外で呼ぶ
                 val (expenseId, expenseEventId) = expenseClient
-                    .create(expense = expense)
+                    .create(expense = expense, idempotencyKey = IdempotencyKey.from(messageId = messageId))
                 Triple(first = messageId, second = expenseId, third = expenseEventId)
             }
             .also { (messageId, expenseId, _) ->

@@ -18,16 +18,18 @@ import org.contourgara.ExpensesApiMessagingBridgeConfig
 import org.contourgara.domain.Expense
 import org.contourgara.domain.ExpenseEventId
 import org.contourgara.domain.ExpenseId
+import org.contourgara.domain.IdempotencyKey
 import ulid.ULID
 import wiremock.com.google.common.net.HttpHeaders
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.uuid.Uuid
 
 class ExpenseClientImplTest : FunSpec({
     val wireMockServer = WireMockServer(options().dynamicPort())
     extensions(WireMockListener(wireMockServer, ListenerMode.PER_SPEC))
 
-    test("支出作成エンドポイントにリクエストを行い、201 が返る場合、支出と支出イベント ID を返す") {
+    test("支出作成エンドポイントに冪等キー付きでリクエストを行い、201 が返る場合、支出と支出イベント ID を返す") {
         // setup
         val expensesApiMessagingBridgeConfig = ExpensesApiMessagingBridgeConfig(
             datasourceUrl = "test",
@@ -43,6 +45,7 @@ class ExpenseClientImplTest : FunSpec({
         wireMockServer.stubFor(
             post(urlPathEqualTo("/expense"))
                 .withHeader(HttpHeaders.CONTENT_TYPE, equalTo("application/json"))
+                .withHeader("Idempotency-Key", equalTo("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"))
                 .withRequestBody(equalTo("{\"amount\":1000,\"category\":\"FOOD\",\"payer\":\"YUKI\",\"date\":\"2026-01-01\",\"memo\":\"memo\"}"))
                 .willReturn(
                     aResponse()
@@ -63,7 +66,7 @@ class ExpenseClientImplTest : FunSpec({
         val sut = ExpenseClientImpl(expensesApiMessagingBridgeConfig)
 
         // execute
-        val actual = sut.create(expense = expense)
+        val actual = sut.create(expense = expense, idempotencyKey = IdempotencyKey(value = Uuid.parse(uuidString = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")))
 
         // assert
         val expected = Pair(
@@ -176,7 +179,7 @@ class ExpenseClientImplTest : FunSpec({
 
         // execute & assert
         shouldThrowExactly<HttpRequestTimeoutException> {
-            sut.create(expense = expense)
+            sut.create(expense = expense, idempotencyKey = IdempotencyKey(value = Uuid.parse(uuidString = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")))
         }
     }
 })

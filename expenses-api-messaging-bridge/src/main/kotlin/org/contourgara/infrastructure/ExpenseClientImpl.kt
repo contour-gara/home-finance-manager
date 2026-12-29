@@ -25,6 +25,7 @@ import org.contourgara.domain.Expense
 import org.contourgara.domain.ExpenseClient
 import org.contourgara.domain.ExpenseEventId
 import org.contourgara.domain.ExpenseId
+import org.contourgara.domain.IdempotencyKey
 import org.slf4j.LoggerFactory
 import ulid.ULID
 
@@ -54,11 +55,12 @@ class ExpenseClientImpl(
         }
     }
 
-    override fun create(expense: Expense): Pair<ExpenseId, ExpenseEventId> =
+    override fun create(expense: Expense, idempotencyKey: IdempotencyKey): Pair<ExpenseId, ExpenseEventId> =
         runBlocking {
             httpClient
                 .post(urlString = "/expense") {
                     contentType(type = ContentType.Application.Json)
+                    header(key = "Idempotency-Key", value = idempotencyKey.value.toString())
                     setBody(body = CreateExpenseRequest.from(expense = expense))
                 }
                 .also {

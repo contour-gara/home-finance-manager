@@ -17,6 +17,7 @@ import org.contourgara.domain.ExpenseClient
 import org.contourgara.domain.ExpenseEventId
 import org.contourgara.domain.ExpenseId
 import org.contourgara.domain.ExpenseIdRepository
+import org.contourgara.domain.IdempotencyKey
 import org.contourgara.domain.MessageClient
 import org.contourgara.domain.MessageId
 import org.contourgara.infrastructure.DbTestHelper
@@ -25,6 +26,7 @@ import org.contourgara.infrastructure.ProcessedMessageIdRepositoryImpl
 import org.testcontainers.mysql.MySQLContainer
 import ulid.ULID
 import java.sql.SQLException
+import kotlin.uuid.Uuid
 
 class CreateExpenseUseCaseTest : FunSpec({
     lateinit var assertDbConnection: AssertDbConnection
@@ -33,6 +35,7 @@ class CreateExpenseUseCaseTest : FunSpec({
         .apply { startupAttempts = 1 }
 
     val messageId = MessageId(value = Snowflake(value = 1478034413110427842))
+    val idempotencyKey = IdempotencyKey(value = Uuid.parse(uuidString = "2c1e8bfa-dedb-3064-a6df-82dbfadeeb33"))
     val expenseId = ExpenseId(value = ULID.parseULID(ulidString = "01K4MXEKC0PMTJ8FA055N4SH79"))
     val expenseEventId = ExpenseEventId(value = ULID.parseULID(ulidString = "01KD27JEZQQY88RG18034YZHBV"))
     val expense = Expense(
@@ -63,7 +66,7 @@ class CreateExpenseUseCaseTest : FunSpec({
     test("支出を作成し、支出 ID とメッセージ ID の対応を保存して返信する") {
         // setup
         val expenseClient = mockk<ExpenseClient>()
-        every { expenseClient.create(expense = expense) } returns Pair(first = expenseId, second = expenseEventId)
+        every { expenseClient.create(expense = expense, idempotencyKey = idempotencyKey) } returns Pair(first = expenseId, second = expenseEventId)
         val messageClient = mockk<MessageClient>(relaxUnitFun = true)
 
         val sut = CreateExpenseUseCase(
@@ -90,7 +93,7 @@ class CreateExpenseUseCaseTest : FunSpec({
     test("対応の保存で DB エラーが起きた場合、支出を二重に作成しない") {
         // setup
         val expenseClient = mockk<ExpenseClient>()
-        every { expenseClient.create(expense = expense) } returns Pair(first = expenseId, second = expenseEventId)
+        every { expenseClient.create(expense = expense, idempotencyKey = idempotencyKey) } returns Pair(first = expenseId, second = expenseEventId)
         val expenseIdRepository = mockk<ExpenseIdRepository>()
         every { expenseIdRepository.save(expenseId = expenseId, messageId = messageId) } throws SQLException("test")
 
@@ -105,7 +108,7 @@ class CreateExpenseUseCaseTest : FunSpec({
         shouldThrow<SQLException> { sut.execute(param = param) }
 
         // assert
-        verify(exactly = 1) { expenseClient.create(expense = expense) }
+        verify(exactly = 1) { expenseClient.create(expense = expense, idempotencyKey = idempotencyKey) }
         assertThat(assertDbConnection.table("processed_message_id").build())
             .hasNumberOfRows(1)
             .row(0)
@@ -115,7 +118,7 @@ class CreateExpenseUseCaseTest : FunSpec({
     test("返信に失敗した場合も、支出 ID とメッセージ ID の対応を残す") {
         // setup
         val expenseClient = mockk<ExpenseClient>()
-        every { expenseClient.create(expense = expense) } returns Pair(first = expenseId, second = expenseEventId)
+        every { expenseClient.create(expense = expense, idempotencyKey = idempotencyKey) } returns Pair(first = expenseId, second = expenseEventId)
         val messageClient = mockk<MessageClient>()
         every {
             messageClient.replySuccessCreateExpense(messageId = messageId, expenseId = expenseId, expenseEventId = expenseEventId)
