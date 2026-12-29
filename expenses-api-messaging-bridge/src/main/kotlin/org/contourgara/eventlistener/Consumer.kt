@@ -38,23 +38,20 @@ class Consumer(
                 while (true) {
                     consumer.poll(Duration.ofMillis(1000))
                         .forEach { record ->
-                            handle(record = record)
+                            when (val eventType = record.headers().lastHeader("event-type")?.value()?.let { String(bytes = it) }) {
+                                "create" ->
+                                    decode<CreateExpenseRequest>(record = record)
+                                        ?.let { createExpenseUseCase.execute(param = it.toParam()) }
+
+                                "delete" ->
+                                    decode<DeleteExpenseRequest>(record = record)
+                                        ?.let { deleteExpenseUseCase.execute(param = it.toParam()) }
+
+                                else -> log.debug("Unknown event-type: $eventType")
+                            }
                         }
                 }
             }
-
-    private fun handle(record: ConsumerRecord<String, String>) =
-        when (val eventType = record.headers().lastHeader("event-type")?.value()?.let { String(bytes = it) }) {
-            "create" ->
-                decode<CreateExpenseRequest>(record = record)
-                    ?.let { createExpenseUseCase.execute(param = it.toParam()) }
-
-            "delete" ->
-                decode<DeleteExpenseRequest>(record = record)
-                    ?.let { deleteExpenseUseCase.execute(param = it.toParam()) }
-
-            else -> log.debug("Unknown event-type: $eventType")
-        }
 
     private inline fun <reified T> decode(record: ConsumerRecord<String, String>): T? =
         try {

@@ -34,7 +34,6 @@ class CreateExpenseUseCase(
             }
 
     private fun create(messageId: MessageId, expense: Expense) {
-        println("execute usecase")
         transaction {
             processedMessageIdRepository
                 .save(messageId = messageId)
