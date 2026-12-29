@@ -6,6 +6,7 @@ workflows:
     '.github/workflows/ci-pipeline.yml':
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
+        - 'github/gh-actions-lock@verify/v0.5.1'
         - 'gradle/actions@v6.5.0'
         - 'jdx/mise-action@v5.7.1'
     '.github/workflows/docker-push.yml':
@@ -66,6 +67,11 @@ dependencies:
         commit: 'sha1-99012661954931238ded8c8b007157a8430204e1'
         owner_id: 5429470
         repo_id: 288487894
+    'github/gh-actions-lock@verify/v0.5.1':
+        ref: 'verify/v0.5.1'
+        commit: 'sha1-5fa07d19c267d19e29f4341f10fdf7f516375038'
+        owner_id: 9919
+        repo_id: 1217640442
     'gradle/actions@v6.5.0':
         ref: 'v6.5.0'
         commit: 'sha1-e8fca55a592a1b6a1217db26eec54c8faaf5aceb'
