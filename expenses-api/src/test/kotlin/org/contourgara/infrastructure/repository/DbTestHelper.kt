@@ -32,6 +32,7 @@ object DbTestHelper {
             to = DriverManagerDestination(url, user, password),
         ) {
             deleteAllFrom(
+                "idempotency_key",
                 "expense_amount",
                 "expense_payer",
                 "expense_category",

@@ -9,7 +9,6 @@ import org.contourgara.domain.ExpenseId
 import org.contourgara.domain.ExpenseNotFoundError
 import org.contourgara.domain.infrastructure.ExpenseEventRepository
 import org.jetbrains.exposed.v1.core.SortOrder
-import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.innerJoin
 import org.jetbrains.exposed.v1.jdbc.insert
@@ -62,14 +61,4 @@ object ExpenseEventRepositoryImpl : ExpenseEventRepository {
                 expenseId = expenseId.value.toString(),
             ),
         )
-}
-
-private object ExpenseEventTable : Table("expense_event") {
-    val expenseEventId = varchar("expense_event_id", 26)
-    val expenseId = varchar("expense_id", 26)
-}
-
-private object ExpenseEventCategoryTable : Table("expense_event_category") {
-    val expenseEventId = varchar("expense_event_id", 26)
-    val eventCategory = varchar("event_category", 100)
 }
