@@ -1,7 +1,7 @@
 package org.contourgara.application
 
+import arrow.core.Either
 import arrow.core.EitherNel
-import arrow.core.getOrElse
 import arrow.core.nonEmptyListOf
 import arrow.core.raise.either
 import arrow.core.raise.ensure
@@ -40,9 +40,16 @@ class CreateExpenseUseCase(
                         ?.let { findCreated(expense = expense, idempotencyKey = it).bind() }
                         ?: create(expense = expense, idempotencyKey = idempotencyKey)
                 }
+            }.let {
+                when (it) {
+                    is Either.Left -> throw it.value.toException()
+
+                    is Either.Right -> CreateExpenseDto.of(
+                        expenseId = it.value.expenseId,
+                        expenseEventId = it.value.expenseEventId,
+                    )
+                }
             }
-                .getOrElse { throw it.toException() }
-                .let { CreateExpenseDto.of(expenseId = it.expenseId, expenseEventId = it.expenseEventId) }
         }
 
     private fun findCreated(expense: Expense, idempotencyKey: IdempotencyKey): EitherNel<Error, ExpenseEvent?> =
