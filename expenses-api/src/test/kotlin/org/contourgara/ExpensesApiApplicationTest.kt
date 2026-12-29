@@ -13,6 +13,7 @@ import io.kotest.extensions.testcontainers.TestContainerSpecExtension
 import io.kotest.extensions.wiremock.ListenerMode
 import io.kotest.extensions.wiremock.WireMockListener
 import io.kotest.matchers.shouldBe
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -135,39 +136,51 @@ class ExpensesApiApplicationTest : FunSpec({
         }
     }
 
-    context("支出登録で、同じ冪等キーのリクエストが複数来た場合") {
-        fun ApplicationTestBuilder.configureExpensesApi() {
-            application {
-                module()
-            }
-
-            environment {
-                config = MapApplicationConfig(
-                    "application.datasource.url" to mysql.jdbcUrl,
-                    "application.datasource.username" to mysql.username,
-                    "application.datasource.password" to mysql.password,
-                    "application.ulid-sequencer.base-url" to wireMockServer.baseUrl(),
-                )
-            }
+    fun ApplicationTestBuilder.configureExpensesApi() {
+        application {
+            module()
         }
 
-        suspend fun ApplicationTestBuilder.createExpense(): HttpResponse =
-            client.post("/expense") {
-                contentType(ContentType.Application.Json)
-                header("Idempotency-Key", "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
-                setBody(
-                    """
-                    {
-                      "amount": 1000,
-                      "payer":"DIRECT_DEBIT",
-                      "category":"RENT",
-                      "date":"2026-01-01",
-                      "memo":"test"
-                    }
-                    """.trimIndent(),
-                )
-            }
+        environment {
+            config = MapApplicationConfig(
+                "application.datasource.url" to mysql.jdbcUrl,
+                "application.datasource.username" to mysql.username,
+                "application.datasource.password" to mysql.password,
+                "application.ulid-sequencer.base-url" to wireMockServer.baseUrl(),
+            )
+        }
+    }
 
+    suspend fun ApplicationTestBuilder.createExpense(): HttpResponse =
+        client.post("/expense") {
+            contentType(ContentType.Application.Json)
+            header("Idempotency-Key", "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
+            setBody(
+                """
+                {
+                  "amount": 1000,
+                  "payer":"DIRECT_DEBIT",
+                  "category":"RENT",
+                  "date":"2026-01-01",
+                  "memo":"test"
+                }
+                """.trimIndent(),
+            )
+        }
+
+    fun stubSequentialUlid() {
+        wireMockServer.stubFor(
+            WireMock
+                .get(urlPathEqualTo("/next-ulid"))
+                .willReturn(
+                    ok("01K4MXEKC0{{now format='epoch'}}{{randomValue length=3 type='NUMERIC'}}")
+                        .withTransformers("response-template")
+                        .withFixedDelay(300),
+                ),
+        )
+    }
+
+    context("支出登録で、同じ冪等キーのリクエストが複数来た場合") {
         fun assertCreatedOnce() {
             assertThat(assertDbConnection.table("expense_id").build()).hasNumberOfRows(1)
             assertThat(assertDbConnection.table("expenses_amount").build())
@@ -177,15 +190,7 @@ class ExpensesApiApplicationTest : FunSpec({
         }
 
         beforeTest {
-            wireMockServer.stubFor(
-                WireMock
-                    .get(urlPathEqualTo("/next-ulid"))
-                    .willReturn(
-                        ok("01K4MXEKC0{{now format='epoch'}}{{randomValue length=3 type='NUMERIC'}}")
-                            .withTransformers("response-template")
-                            .withFixedDelay(300),
-                    ),
-            )
+            stubSequentialUlid()
         }
 
         test("順番に 2 件来ると、同じ応答を返し、支出を 1 件だけ登録する") {
@@ -220,6 +225,31 @@ class ExpensesApiApplicationTest : FunSpec({
                 second.bodyAsText() shouldBe first.bodyAsText()
                 assertCreatedOnce()
             }
+        }
+    }
+
+    test("支出削除で、同じ支出のリクエストが同時に 2 件来た場合、同じ応答を返し、1 回だけ削除する") {
+        testApplication {
+            // setup
+            stubSequentialUlid()
+            configureExpensesApi()
+            createExpense() shouldHaveStatus 201
+            val expenseId = assertDbConnection.table("expense_id").build().getRow(0).getColumnValue("expense_id").value
+
+            // execute
+            val (first, second) = coroutineScope {
+                List(size = 2) { async { client.delete("/expense/$expenseId") } }.awaitAll()
+            }
+
+            // assert
+            first shouldHaveStatus 200
+            second shouldHaveStatus 200
+            second.bodyAsText() shouldBe first.bodyAsText()
+            assertThat(assertDbConnection.request("SELECT * FROM expense_event_category WHERE event_category = 'DELETE'").build()).hasNumberOfRows(1)
+            assertThat(assertDbConnection.request("SELECT * FROM expenses_amount ORDER BY last_event_id DESC").build())
+                .hasNumberOfRows(2)
+                .row(0)
+                .value("amount").isEqualTo(0)
         }
     }
 })

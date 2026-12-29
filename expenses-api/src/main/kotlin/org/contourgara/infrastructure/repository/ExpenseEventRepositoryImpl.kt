@@ -42,6 +42,7 @@ object ExpenseEventRepositoryImpl : ExpenseEventRepository {
         selectByExpenseId(expenseId = expenseId)
             .orderBy(column = ExpenseEventIdTable.expenseEventId, order = SortOrder.DESC)
             .limit(count = 1)
+            .forUpdate()
             .toExpenseEvent(expenseId = expenseId)
 
     override fun findCreateEvent(expenseId: ExpenseId): Either<Error, ExpenseEvent> =
