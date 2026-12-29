@@ -1,5 +1,8 @@
 package org.contourgara
 
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+
 data class ExpensesApiMessagingBridgeConfig(
     val datasourceUrl: String,
     val datasourceUser: String,
@@ -11,6 +14,7 @@ data class ExpensesApiMessagingBridgeConfig(
     val consumerAutoOffsetReset: String,
     val topicName: String = "expenses-api-messaging-bridge",
     val consumerGroupId: String = "expenses-api-messaging-bridge",
+    val expensesApiRequestTimeout: Duration = 60.seconds,
 ) {
     companion object {
         fun fromEnvironment(): ExpensesApiMessagingBridgeConfig =

@@ -33,6 +33,9 @@ class ExpenseClientImpl(
 ) : ExpenseClient {
     private val httpClient: HttpClient by lazy {
         HttpClient(engineFactory = CIO) {
+            engine {
+                requestTimeout = expensesApiMessagingBridgeConfig.expensesApiRequestTimeout.inWholeMilliseconds
+            }
             install(plugin = Logging) {
                 logger = object : Logger {
                     override fun log(message: String) {
