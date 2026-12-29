@@ -30,7 +30,7 @@ services:
       DISCORD_BOT_TOKEN: ${BOT_TOKEN}
       DISCORD_CHANNEL_ID: ${CHANNEL_ID}
       KAFKA_BOOTSTRAP_SERVERS: kafka-broker:29092
-      CONSUMER_AUTO_OFFSET_RESET: latest
+      CONSUMER_AUTO_OFFSET_RESET: earliest
 
   finance-core:
     image: ghcr.io/contour-gara/home-finance-manager-finance-core:latest

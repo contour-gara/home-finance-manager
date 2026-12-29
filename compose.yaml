@@ -26,6 +26,7 @@ services:
         condition: service_healthy
       expenses-api:
         condition: service_started
+    restart: unless-stopped
     environment:
       DATASOURCE_URL: jdbc:mysql://mysql-expenses-api-messaging-bridge:3306/home_finance_manager_expenses_api_messaging_bridge_db
       DATASOURCE_USERNAME: user
@@ -34,7 +35,7 @@ services:
       DISCORD_BOT_TOKEN: ${BOT_TOKEN}
       DISCORD_CHANNEL_ID: 1402331708459581591
       KAFKA_BOOTSTRAP_SERVERS: kafka-broker:29092
-      CONSUMER_AUTO_OFFSET_RESET: latest
+      CONSUMER_AUTO_OFFSET_RESET: earliest
 
   finance-core:
     build:
