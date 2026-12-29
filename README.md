@@ -6,7 +6,7 @@
    - `BOT_TOKEN` の値を設定
 2. ビルドし、docker 実行
    ```shell
-   ./gradlew clean build -x test
+   gradle clean build -x test
    docker compose up --build -d
    ```
 
