@@ -63,7 +63,6 @@ class CreateExpenseUseCase(
                 }
         }
 
-    // 同じ冪等キーの同時リクエストは後の保存が主キー重複で失敗し、transaction の再実行で検索からやり直して先に保存された結果を返す
     private fun create(expense: Expense, idempotencyKey: IdempotencyKey?): ExpenseEvent =
         expenseRepository
             .create(expense)
