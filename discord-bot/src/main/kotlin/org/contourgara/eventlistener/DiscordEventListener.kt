@@ -117,7 +117,7 @@ object DiscordEventListener : KoinComponent {
             ) {
                 required = false
                 minValue = 2026
-                maxValue = 2026
+                maxValue = 2027
             }
             integer(
                 name = ExpenseFeature.CREATE_COMMAND_ARGUMENT_NAME_MONTH,
