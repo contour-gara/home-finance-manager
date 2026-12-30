@@ -8,7 +8,7 @@ import org.contourgara.infrastructure.ExpenseClientImpl
 import org.contourgara.infrastructure.ExpenseIdRepositoryImpl
 import org.contourgara.infrastructure.ProcessedMessageIdRepositoryImpl
 
-fun main() {
+suspend fun main() {
     val expensesApiMessagingBridgeConfig = ExpensesApiMessagingBridgeConfig.fromEnvironment()
     KafkaInitializer(expensesApiMessagingBridgeConfig = expensesApiMessagingBridgeConfig).createTopics()
     setUpDatabase(expensesApiMessagingBridgeConfig = expensesApiMessagingBridgeConfig)

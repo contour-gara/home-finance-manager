@@ -7,9 +7,10 @@ import io.kotest.core.extensions.install
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.extensions.testcontainers.TestContainerSpecExtension
 import io.kotest.matchers.shouldBe
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.verify
 import kotlinx.datetime.LocalDate
 import org.assertj.db.api.Assertions.assertThat
 import org.assertj.db.type.AssertDbConnection
@@ -70,7 +71,7 @@ class CreateExpenseUseCaseTest : FunSpec({
     test("支出を作成し、支出 ID とメッセージ ID の対応を保存して返信する") {
         // setup
         val expenseClient = mockk<ExpenseClient>()
-        every { expenseClient.create(expense = expense, idempotencyKey = idempotencyKey) } returns Pair(first = expenseId, second = expenseEventId)
+        coEvery { expenseClient.create(expense = expense, idempotencyKey = idempotencyKey) } returns Pair(first = expenseId, second = expenseEventId)
         val messageClient = mockk<MessageClient>(relaxUnitFun = true)
 
         val sut = CreateExpenseUseCase(
@@ -89,7 +90,7 @@ class CreateExpenseUseCaseTest : FunSpec({
             .row(0)
             .value("expense_id").isEqualTo("01K4MXEKC0PMTJ8FA055N4SH79")
             .value("message_id").isEqualTo("1478034413110427842")
-        verify(exactly = 1) {
+        coVerify(exactly = 1) {
             messageClient.replySuccessCreateExpense(messageId = messageId, expenseId = expenseId, expenseEventId = expenseEventId)
         }
     }
@@ -97,7 +98,7 @@ class CreateExpenseUseCaseTest : FunSpec({
     test("対応の保存で DB エラーが起きた場合、支出を二重に作成しない") {
         // setup
         val expenseClient = mockk<ExpenseClient>()
-        every { expenseClient.create(expense = expense, idempotencyKey = idempotencyKey) } returns Pair(first = expenseId, second = expenseEventId)
+        coEvery { expenseClient.create(expense = expense, idempotencyKey = idempotencyKey) } returns Pair(first = expenseId, second = expenseEventId)
         val expenseIdRepository = mockk<ExpenseIdRepository>()
         every { expenseIdRepository.save(expenseId = expenseId, messageId = messageId) } throws SQLException("test")
 
@@ -112,7 +113,7 @@ class CreateExpenseUseCaseTest : FunSpec({
         shouldThrow<SQLException> { sut.execute(param = param) }
 
         // assert
-        verify(exactly = 1) { expenseClient.create(expense = expense, idempotencyKey = idempotencyKey) }
+        coVerify(exactly = 1) { expenseClient.create(expense = expense, idempotencyKey = idempotencyKey) }
         assertThat(assertDbConnection.table("processed_message_id").build())
             .hasNumberOfRows(1)
             .row(0)
@@ -122,9 +123,9 @@ class CreateExpenseUseCaseTest : FunSpec({
     test("返信に失敗した場合も、支出を取り消さず、支出 ID とメッセージ ID の対応を残す") {
         // setup
         val expenseClient = mockk<ExpenseClient>()
-        every { expenseClient.create(expense = expense, idempotencyKey = idempotencyKey) } returns Pair(first = expenseId, second = expenseEventId)
+        coEvery { expenseClient.create(expense = expense, idempotencyKey = idempotencyKey) } returns Pair(first = expenseId, second = expenseEventId)
         val messageClient = mockk<MessageClient>()
-        every {
+        coEvery {
             messageClient.replySuccessCreateExpense(messageId = messageId, expenseId = expenseId, expenseEventId = expenseEventId)
         } throws RuntimeException("test")
 
@@ -139,7 +140,7 @@ class CreateExpenseUseCaseTest : FunSpec({
         shouldThrow<RuntimeException> { sut.execute(param = param) }
 
         // assert
-        verify(exactly = 0) { expenseClient.delete(expenseId = expenseId) }
+        coVerify(exactly = 0) { expenseClient.delete(expenseId = expenseId) }
         assertThat(assertDbConnection.table("expense_id").build())
             .hasNumberOfRows(1)
             .row(0)
@@ -150,13 +151,13 @@ class CreateExpenseUseCaseTest : FunSpec({
     test("元のメッセージが消えていて返信できない場合、支出を削除し、取り消したことを投稿する") {
         // setup
         val expenseClient = mockk<ExpenseClient>()
-        every { expenseClient.create(expense = expense, idempotencyKey = idempotencyKey) } returns Pair(first = expenseId, second = expenseEventId)
-        every { expenseClient.delete(expenseId = expenseId) } returns ExpenseEventId(value = ULID.parseULID(ulidString = "01KD27JEZQQY88RG18034YZHBW"))
+        coEvery { expenseClient.create(expense = expense, idempotencyKey = idempotencyKey) } returns Pair(first = expenseId, second = expenseEventId)
+        coEvery { expenseClient.delete(expenseId = expenseId) } returns ExpenseEventId(value = ULID.parseULID(ulidString = "01KD27JEZQQY88RG18034YZHBW"))
         val messageClient = mockk<MessageClient>()
-        every {
+        coEvery {
             messageClient.replySuccessCreateExpense(messageId = messageId, expenseId = expenseId, expenseEventId = expenseEventId)
         } throws MessageNotFoundException(message = "test")
-        every { messageClient.postCanceledCreateExpense(expenseId = expenseId, expense = expense) } returns Unit
+        coEvery { messageClient.postCanceledCreateExpense(expenseId = expenseId, expense = expense) } returns Unit
 
         val sut = CreateExpenseUseCase(
             processedMessageIdRepository = ProcessedMessageIdRepositoryImpl,
@@ -169,14 +170,14 @@ class CreateExpenseUseCaseTest : FunSpec({
         sut.execute(param = param)
 
         // assert
-        verify { expenseClient.delete(expenseId = expenseId) }
-        verify { messageClient.postCanceledCreateExpense(expenseId = expenseId, expense = expense) }
+        coVerify { expenseClient.delete(expenseId = expenseId) }
+        coVerify { messageClient.postCanceledCreateExpense(expenseId = expenseId, expense = expense) }
     }
 
     test("支出の作成に失敗したメッセージをもう一度処理した場合、同じ冪等キーで支出を作成し、対応を保存して返信する") {
         // setup
         val expenseClient = mockk<ExpenseClient>()
-        every { expenseClient.create(expense = expense, idempotencyKey = idempotencyKey) } throws
+        coEvery { expenseClient.create(expense = expense, idempotencyKey = idempotencyKey) } throws
             RuntimeException("test") andThen
             Pair(first = expenseId, second = expenseEventId)
         val messageClient = mockk<MessageClient>(relaxUnitFun = true)
@@ -198,7 +199,7 @@ class CreateExpenseUseCaseTest : FunSpec({
             .row(0)
             .value("expense_id").isEqualTo("01K4MXEKC0PMTJ8FA055N4SH79")
             .value("message_id").isEqualTo("1478034413110427842")
-        verify {
+        coVerify {
             messageClient.replySuccessCreateExpense(messageId = messageId, expenseId = expenseId, expenseEventId = expenseEventId)
         }
     }
@@ -206,9 +207,9 @@ class CreateExpenseUseCaseTest : FunSpec({
     test("返信に失敗したメッセージをもう一度処理した場合、エラーにならず、支出 ID とメッセージ ID の対応は 1 件のままになる") {
         // setup
         val expenseClient = mockk<ExpenseClient>()
-        every { expenseClient.create(expense = expense, idempotencyKey = idempotencyKey) } returns Pair(first = expenseId, second = expenseEventId)
+        coEvery { expenseClient.create(expense = expense, idempotencyKey = idempotencyKey) } returns Pair(first = expenseId, second = expenseEventId)
         val messageClient = mockk<MessageClient>()
-        every {
+        coEvery {
             messageClient.replySuccessCreateExpense(messageId = messageId, expenseId = expenseId, expenseEventId = expenseEventId)
         } throws RuntimeException("test") andThen Unit
 
@@ -234,9 +235,9 @@ class CreateExpenseUseCaseTest : FunSpec({
     test("支出の作成が何度やっても直らない失敗の場合、理由を返信して正常に終わる") {
         // setup
         val expenseClient = mockk<ExpenseClient>()
-        every { expenseClient.create(expense = expense, idempotencyKey = idempotencyKey) } throws UnrecoverableException(message = "test")
+        coEvery { expenseClient.create(expense = expense, idempotencyKey = idempotencyKey) } throws UnrecoverableException(message = "test")
         val messageClient = mockk<MessageClient>()
-        every { messageClient.replyFailureCreateExpense(messageId = messageId, reason = "test") } returns Unit
+        coEvery { messageClient.replyFailureCreateExpense(messageId = messageId, reason = "test") } returns Unit
 
         val sut = CreateExpenseUseCase(
             processedMessageIdRepository = ProcessedMessageIdRepositoryImpl,
@@ -250,13 +251,13 @@ class CreateExpenseUseCaseTest : FunSpec({
 
         // assert
         assertThat(assertDbConnection.table("expense_id").build()).hasNumberOfRows(0)
-        verify { messageClient.replyFailureCreateExpense(messageId = messageId, reason = "test") }
+        coVerify { messageClient.replyFailureCreateExpense(messageId = messageId, reason = "test") }
     }
 
     test("支出の作成がそれ以外の失敗の場合、返信せずに例外を投げる") {
         // setup
         val expenseClient = mockk<ExpenseClient>()
-        every { expenseClient.create(expense = expense, idempotencyKey = idempotencyKey) } throws RuntimeException("test")
+        coEvery { expenseClient.create(expense = expense, idempotencyKey = idempotencyKey) } throws RuntimeException("test")
 
         val sut = CreateExpenseUseCase(
             processedMessageIdRepository = ProcessedMessageIdRepositoryImpl,

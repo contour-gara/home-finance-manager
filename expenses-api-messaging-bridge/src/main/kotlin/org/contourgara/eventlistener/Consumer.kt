@@ -1,5 +1,7 @@
 package org.contourgara.eventlistener
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -25,37 +27,39 @@ class Consumer(
 ) {
     private val log = LoggerFactory.getLogger(Consumer::class.java)
 
-    fun listen() =
-        KafkaConsumer<String, String>(
-            mapOf(
-                ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG to expensesApiMessagingBridgeConfig.kafkaBootstrapServer,
-                ConsumerConfig.GROUP_ID_CONFIG to expensesApiMessagingBridgeConfig.consumerGroupId,
-                ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG to StringDeserializer::class.java.name,
-                ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG to StringDeserializer::class.java.name,
-                ConsumerConfig.AUTO_OFFSET_RESET_CONFIG to expensesApiMessagingBridgeConfig.consumerAutoOffsetReset,
-                ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG to false,
-            ),
-        )
-            .use { consumer ->
-                consumer.subscribe(listOf(expensesApiMessagingBridgeConfig.topicName))
-                while (true) {
-                    consumer.poll(Duration.ofMillis(1000))
-                        .forEach { record ->
-                            when (val eventType = record.headers().lastHeader("event-type")?.value()?.let { String(bytes = it) }) {
-                                "create" ->
-                                    decode<CreateExpenseRequest>(record = record)
-                                        ?.let { createExpenseUseCase.execute(param = it.toParam()) }
+    suspend fun listen() =
+        withContext(context = Dispatchers.IO) {
+            KafkaConsumer<String, String>(
+                mapOf(
+                    ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG to expensesApiMessagingBridgeConfig.kafkaBootstrapServer,
+                    ConsumerConfig.GROUP_ID_CONFIG to expensesApiMessagingBridgeConfig.consumerGroupId,
+                    ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG to StringDeserializer::class.java.name,
+                    ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG to StringDeserializer::class.java.name,
+                    ConsumerConfig.AUTO_OFFSET_RESET_CONFIG to expensesApiMessagingBridgeConfig.consumerAutoOffsetReset,
+                    ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG to false,
+                ),
+            )
+                .use { consumer ->
+                    consumer.subscribe(listOf(expensesApiMessagingBridgeConfig.topicName))
+                    while (true) {
+                        consumer.poll(Duration.ofMillis(1000))
+                            .forEach { record ->
+                                when (val eventType = record.headers().lastHeader("event-type")?.value()?.let { String(bytes = it) }) {
+                                    "create" ->
+                                        decode<CreateExpenseRequest>(record = record)
+                                            ?.let { createExpenseUseCase.execute(param = it.toParam()) }
 
-                                "delete" ->
-                                    decode<DeleteExpenseRequest>(record = record)
-                                        ?.let { deleteExpenseUseCase.execute(param = it.toParam()) }
+                                    "delete" ->
+                                        decode<DeleteExpenseRequest>(record = record)
+                                            ?.let { deleteExpenseUseCase.execute(param = it.toParam()) }
 
-                                else -> log.debug("Unknown event-type: $eventType")
+                                    else -> log.debug("Unknown event-type: $eventType")
+                                }
+                                consumer.commitSync(mapOf(TopicPartition(record.topic(), record.partition()) to OffsetAndMetadata(record.offset() + 1)))
                             }
-                            consumer.commitSync(mapOf(TopicPartition(record.topic(), record.partition()) to OffsetAndMetadata(record.offset() + 1)))
-                        }
+                    }
                 }
-            }
+        }
 
     private inline fun <reified T> decode(record: ConsumerRecord<String, String>): T? =
         try {

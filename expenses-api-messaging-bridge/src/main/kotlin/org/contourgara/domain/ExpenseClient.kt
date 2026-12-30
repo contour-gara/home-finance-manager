@@ -1,6 +1,6 @@
 package org.contourgara.domain
 
 interface ExpenseClient {
-    fun create(expense: Expense, idempotencyKey: IdempotencyKey): Pair<ExpenseId, ExpenseEventId>
-    fun delete(expenseId: ExpenseId): ExpenseEventId
+    suspend fun create(expense: Expense, idempotencyKey: IdempotencyKey): Pair<ExpenseId, ExpenseEventId>
+    suspend fun delete(expenseId: ExpenseId): ExpenseEventId
 }

@@ -5,9 +5,10 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.extensions.testcontainers.TestContainerSpecExtension
 import io.kotest.matchers.shouldBe
 import io.mockk.clearMocks
-import io.mockk.every
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
-import io.mockk.verify
+import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import org.apache.kafka.clients.producer.KafkaProducer
 import org.apache.kafka.clients.producer.ProducerConfig
@@ -56,8 +57,8 @@ class ConsumerTest : FunSpec({
     val deleteExpenseUseCase = mockk<DeleteExpenseUseCase>()
 
     beforeSpec {
-        every { createExpenseUseCase.execute(param = any()) } returns Unit
-        every { deleteExpenseUseCase.execute(param = any()) } returns Unit
+        coEvery { createExpenseUseCase.execute(param = any()) } returns Unit
+        coEvery { deleteExpenseUseCase.execute(param = any()) } returns Unit
 
         val sut = Consumer(
             createExpenseUseCase = createExpenseUseCase,
@@ -65,7 +66,7 @@ class ConsumerTest : FunSpec({
             expensesApiMessagingBridgeConfig = expensesApiMessagingBridgeConfig,
         )
 
-        Thread(sut::listen, "kafka-consumer").apply {
+        Thread({ runBlocking { sut.listen() } }, "kafka-consumer").apply {
             isDaemon = true
             start()
         }
@@ -90,12 +91,14 @@ class ConsumerTest : FunSpec({
     fun startListening(name: String, deleteExpenseUseCase: DeleteExpenseUseCase): CompletableFuture<Throwable?> =
         CompletableFuture.supplyAsync {
             runCatching {
-                Consumer(
-                    createExpenseUseCase = mockk<CreateExpenseUseCase>(),
-                    deleteExpenseUseCase = deleteExpenseUseCase,
-                    expensesApiMessagingBridgeConfig = expensesApiMessagingBridgeConfig.copy(topicName = name, consumerGroupId = name),
-                )
-                    .listen()
+                runBlocking {
+                    Consumer(
+                        createExpenseUseCase = mockk<CreateExpenseUseCase>(),
+                        deleteExpenseUseCase = deleteExpenseUseCase,
+                        expensesApiMessagingBridgeConfig = expensesApiMessagingBridgeConfig.copy(topicName = name, consumerGroupId = name),
+                    )
+                        .listen()
+                }
             }
                 .exceptionOrNull()
         }
@@ -125,7 +128,7 @@ class ConsumerTest : FunSpec({
 
         // assert
         await withPollDelay (Duration.ofSeconds(1)) atMost (Duration.ofSeconds(10)) untilAsserted {
-            verify(exactly = 1) {
+            coVerify(exactly = 1) {
                 createExpenseUseCase
                     .execute(
                         param =
@@ -139,7 +142,7 @@ class ConsumerTest : FunSpec({
                         ),
                     )
             }
-            verify(exactly = 0) { deleteExpenseUseCase.execute(param = any()) }
+            coVerify(exactly = 0) { deleteExpenseUseCase.execute(param = any()) }
         }
     }
 
@@ -159,8 +162,8 @@ class ConsumerTest : FunSpec({
 
         // assert
         await withPollDelay (Duration.ofSeconds(1)) atMost (Duration.ofSeconds(10)) untilAsserted {
-            verify(exactly = 0) { createExpenseUseCase.execute(param = any()) }
-            verify(exactly = 1) { deleteExpenseUseCase.execute(param = DeleteExpenseParam(createMessageId = 1477993825762017321uL, deleteMessageId = 1uL)) }
+            coVerify(exactly = 0) { createExpenseUseCase.execute(param = any()) }
+            coVerify(exactly = 1) { deleteExpenseUseCase.execute(param = DeleteExpenseParam(createMessageId = 1477993825762017321uL, deleteMessageId = 1uL)) }
         }
     }
 
@@ -170,8 +173,8 @@ class ConsumerTest : FunSpec({
 
         // assert
         await withPollDelay (Duration.ofSeconds(1)) atMost (Duration.ofSeconds(10)) untilAsserted {
-            verify(exactly = 0) { createExpenseUseCase.execute(param = any()) }
-            verify(exactly = 0) { deleteExpenseUseCase.execute(param = any()) }
+            coVerify(exactly = 0) { createExpenseUseCase.execute(param = any()) }
+            coVerify(exactly = 0) { deleteExpenseUseCase.execute(param = any()) }
         }
     }
 
@@ -185,7 +188,7 @@ class ConsumerTest : FunSpec({
 
         // assert
         await withPollDelay (Duration.ofSeconds(1)) atMost (Duration.ofSeconds(10)) untilAsserted {
-            verify { deleteExpenseUseCase.execute(param = DeleteExpenseParam(createMessageId = 1477993825762017321uL, deleteMessageId = 2uL)) }
+            coVerify { deleteExpenseUseCase.execute(param = DeleteExpenseParam(createMessageId = 1477993825762017321uL, deleteMessageId = 2uL)) }
         }
     }
 
@@ -202,7 +205,7 @@ class ConsumerTest : FunSpec({
 
         // assert
         await withPollDelay (Duration.ofSeconds(1)) atMost (Duration.ofSeconds(10)) untilAsserted {
-            verify { deleteExpenseUseCase.execute(param = DeleteExpenseParam(createMessageId = 1477993825762017321uL, deleteMessageId = 4uL)) }
+            coVerify { deleteExpenseUseCase.execute(param = DeleteExpenseParam(createMessageId = 1477993825762017321uL, deleteMessageId = 4uL)) }
         }
     }
 
@@ -221,9 +224,9 @@ class ConsumerTest : FunSpec({
 
         // assert
         await withPollDelay (Duration.ofSeconds(1)) atMost (Duration.ofSeconds(10)) untilAsserted {
-            verify(exactly = 0) { createExpenseUseCase.execute(param = any()) }
-            verify(exactly = 1) { deleteExpenseUseCase.execute(param = any()) }
-            verify { deleteExpenseUseCase.execute(param = DeleteExpenseParam(createMessageId = 1477993825762017321uL, deleteMessageId = 3uL)) }
+            coVerify(exactly = 0) { createExpenseUseCase.execute(param = any()) }
+            coVerify(exactly = 1) { deleteExpenseUseCase.execute(param = any()) }
+            coVerify { deleteExpenseUseCase.execute(param = DeleteExpenseParam(createMessageId = 1477993825762017321uL, deleteMessageId = 3uL)) }
         }
     }
 
@@ -232,8 +235,8 @@ class ConsumerTest : FunSpec({
         val name = "retry-failed-message"
         val param = DeleteExpenseParam(createMessageId = 1477993825762017321uL, deleteMessageId = 1uL)
         val failingDeleteExpenseUseCase = mockk<DeleteExpenseUseCase>()
-        every { failingDeleteExpenseUseCase.execute(param = param) } throws RuntimeException("test") andThen Unit
-        every { failingDeleteExpenseUseCase.execute(param = param.copy(deleteMessageId = 2uL)) } throws RuntimeException("stop")
+        coEvery { failingDeleteExpenseUseCase.execute(param = param) } throws RuntimeException("test") andThen Unit
+        coEvery { failingDeleteExpenseUseCase.execute(param = param.copy(deleteMessageId = 2uL)) } throws RuntimeException("stop")
 
         // execute
         sendDelete(topicName = name, deleteMessageId = 1)
@@ -242,7 +245,7 @@ class ConsumerTest : FunSpec({
         startListening(name = name, deleteExpenseUseCase = failingDeleteExpenseUseCase).get(30, TimeUnit.SECONDS)?.message shouldBe "stop"
 
         // assert
-        verify(exactly = 2) { failingDeleteExpenseUseCase.execute(param = param) }
+        coVerify(exactly = 2) { failingDeleteExpenseUseCase.execute(param = param) }
     }
 
     test("ユースケースが成功した場合、再起動後に同じメッセージを処理しない") {
@@ -250,21 +253,21 @@ class ConsumerTest : FunSpec({
         val name = "skip-succeeded-message"
         val param = DeleteExpenseParam(createMessageId = 1477993825762017321uL, deleteMessageId = 1uL)
         val failingDeleteExpenseUseCase = mockk<DeleteExpenseUseCase>()
-        every { failingDeleteExpenseUseCase.execute(param = param) } returns Unit
-        every { failingDeleteExpenseUseCase.execute(param = param.copy(deleteMessageId = 2uL)) } throws RuntimeException("stop")
+        coEvery { failingDeleteExpenseUseCase.execute(param = param) } returns Unit
+        coEvery { failingDeleteExpenseUseCase.execute(param = param.copy(deleteMessageId = 2uL)) } throws RuntimeException("stop")
 
         // execute
         sendDelete(topicName = name, deleteMessageId = 1)
         startListening(name = name, deleteExpenseUseCase = failingDeleteExpenseUseCase)
             .also {
-                await atMost (Duration.ofSeconds(10)) untilAsserted { verify { failingDeleteExpenseUseCase.execute(param = param) } }
+                await atMost (Duration.ofSeconds(10)) untilAsserted { coVerify { failingDeleteExpenseUseCase.execute(param = param) } }
                 sendDelete(topicName = name, deleteMessageId = 2)
             }
             .get(30, TimeUnit.SECONDS)?.message shouldBe "stop"
         startListening(name = name, deleteExpenseUseCase = failingDeleteExpenseUseCase).get(30, TimeUnit.SECONDS)?.message shouldBe "stop"
 
         // assert
-        verify(exactly = 1) { failingDeleteExpenseUseCase.execute(param = param) }
+        coVerify(exactly = 1) { failingDeleteExpenseUseCase.execute(param = param) }
     }
 
     test("まとめて受け取った 2 件のうち 2 件目だけ失敗した場合、再起動後に 2 件目からやり直す") {
@@ -272,8 +275,8 @@ class ConsumerTest : FunSpec({
         val name = "retry-from-failed-message"
         val param = DeleteExpenseParam(createMessageId = 1477993825762017321uL, deleteMessageId = 1uL)
         val failingDeleteExpenseUseCase = mockk<DeleteExpenseUseCase>()
-        every { failingDeleteExpenseUseCase.execute(param = param) } returns Unit
-        every { failingDeleteExpenseUseCase.execute(param = param.copy(deleteMessageId = 2uL)) } throws RuntimeException("stop")
+        coEvery { failingDeleteExpenseUseCase.execute(param = param) } returns Unit
+        coEvery { failingDeleteExpenseUseCase.execute(param = param.copy(deleteMessageId = 2uL)) } throws RuntimeException("stop")
 
         // execute
         sendDelete(topicName = name, deleteMessageId = 1)
@@ -283,7 +286,7 @@ class ConsumerTest : FunSpec({
         }
 
         // assert
-        verify(exactly = 1) { failingDeleteExpenseUseCase.execute(param = param) }
-        verify(exactly = 2) { failingDeleteExpenseUseCase.execute(param = param.copy(deleteMessageId = 2uL)) }
+        coVerify(exactly = 1) { failingDeleteExpenseUseCase.execute(param = param) }
+        coVerify(exactly = 2) { failingDeleteExpenseUseCase.execute(param = param.copy(deleteMessageId = 2uL)) }
     }
 })

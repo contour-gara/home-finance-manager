@@ -17,7 +17,7 @@ class DeleteExpenseUseCase(
 ) {
     private val log = LoggerFactory.getLogger(DeleteExpenseUseCase::class.java)
 
-    fun execute(param: DeleteExpenseParam) =
+    suspend fun execute(param: DeleteExpenseParam) =
         param
             .toModel()
             .let { (createMessageId, deleteMessageId) ->
@@ -29,7 +29,7 @@ class DeleteExpenseUseCase(
                 }
             }
 
-    private fun delete(createMessageId: MessageId, deleteMessageId: MessageId) =
+    private suspend fun delete(createMessageId: MessageId, deleteMessageId: MessageId) =
         findExpenseId(createMessageId = createMessageId)
             .let { Pair(first = it, second = expenseClient.delete(expenseId = it)) }
             .let { (expenseId, expenseEventId) ->

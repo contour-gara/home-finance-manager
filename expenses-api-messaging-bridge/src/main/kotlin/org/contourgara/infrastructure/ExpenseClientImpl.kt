@@ -19,7 +19,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
-import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 import org.contourgara.ExpensesApiMessagingBridgeConfig
@@ -58,40 +57,36 @@ class ExpenseClientImpl(
         }
     }
 
-    override fun create(expense: Expense, idempotencyKey: IdempotencyKey): Pair<ExpenseId, ExpenseEventId> =
-        runBlocking {
-            httpClient
-                .post(urlString = "/expense") {
-                    contentType(type = ContentType.Application.Json)
-                    header(key = "Idempotency-Key", value = idempotencyKey.value.toString())
-                    setBody(body = CreateExpenseRequest.from(expense = expense))
-                }
-                .also {
-                    if (it.status in setOf(HttpStatusCode.BadRequest, HttpStatusCode.UnprocessableEntity)) throw it.toUnrecoverableException()
-                    if (!it.status.isSuccess()) throw RuntimeException("The expense API returned an unexpected HTTP status.: status = ${it.status}")
-                }
-                .body<CreateExpenseResponse>()
-                .let {
-                    Pair(
-                        first = ExpenseId(value = ULID.parseULID(ulidString = it.expenseId)),
-                        second = ExpenseEventId(value = ULID.parseULID(ulidString = it.expenseEventId)),
-                    )
-                }
-        }
+    override suspend fun create(expense: Expense, idempotencyKey: IdempotencyKey): Pair<ExpenseId, ExpenseEventId> =
+        httpClient
+            .post(urlString = "/expense") {
+                contentType(type = ContentType.Application.Json)
+                header(key = "Idempotency-Key", value = idempotencyKey.value.toString())
+                setBody(body = CreateExpenseRequest.from(expense = expense))
+            }
+            .also {
+                if (it.status in setOf(HttpStatusCode.BadRequest, HttpStatusCode.UnprocessableEntity)) throw it.toUnrecoverableException()
+                if (!it.status.isSuccess()) throw RuntimeException("The expense API returned an unexpected HTTP status.: status = ${it.status}")
+            }
+            .body<CreateExpenseResponse>()
+            .let {
+                Pair(
+                    first = ExpenseId(value = ULID.parseULID(ulidString = it.expenseId)),
+                    second = ExpenseEventId(value = ULID.parseULID(ulidString = it.expenseEventId)),
+                )
+            }
 
-    override fun delete(expenseId: ExpenseId): ExpenseEventId =
-        runBlocking {
-            httpClient
-                .delete(urlString = "/expense/${expenseId.value}")
-                .also {
-                    if (it.status in setOf(HttpStatusCode.BadRequest, HttpStatusCode.NotFound)) throw it.toUnrecoverableException()
-                    if (!it.status.isSuccess()) throw RuntimeException("The expense API returned an unexpected HTTP status.: status = ${it.status}")
-                }
-                .body<DeleteExpenseResponse>()
-                .let {
-                    ExpenseEventId(value = ULID.parseULID(ulidString = it.expenseEventId))
-                }
-        }
+    override suspend fun delete(expenseId: ExpenseId): ExpenseEventId =
+        httpClient
+            .delete(urlString = "/expense/${expenseId.value}")
+            .also {
+                if (it.status in setOf(HttpStatusCode.BadRequest, HttpStatusCode.NotFound)) throw it.toUnrecoverableException()
+                if (!it.status.isSuccess()) throw RuntimeException("The expense API returned an unexpected HTTP status.: status = ${it.status}")
+            }
+            .body<DeleteExpenseResponse>()
+            .let {
+                ExpenseEventId(value = ULID.parseULID(ulidString = it.expenseEventId))
+            }
 
     private suspend fun HttpResponse.toUnrecoverableException(): UnrecoverableException =
         UnrecoverableException(message = body<ErrorResponse>().errors.joinToString(separator = "\n") { it.detail })

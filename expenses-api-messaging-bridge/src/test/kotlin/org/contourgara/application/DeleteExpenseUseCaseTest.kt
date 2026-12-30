@@ -8,9 +8,9 @@ import io.kotest.core.extensions.install
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.extensions.testcontainers.TestContainerSpecExtension
 import io.kotest.matchers.shouldBe
-import io.mockk.every
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
-import io.mockk.verify
 import org.contourgara.domain.ExpenseClient
 import org.contourgara.domain.ExpenseEventId
 import org.contourgara.domain.ExpenseId
@@ -58,7 +58,7 @@ class DeleteExpenseUseCaseTest : FunSpec({
     test("支出を削除し、削除メッセージに返信する") {
         // setup
         val expenseClient = mockk<ExpenseClient>()
-        every { expenseClient.delete(expenseId = expenseId) } returns expenseEventId
+        coEvery { expenseClient.delete(expenseId = expenseId) } returns expenseEventId
         val messageClient = mockk<MessageClient>(relaxUnitFun = true)
 
         val sut = DeleteExpenseUseCase(
@@ -71,7 +71,7 @@ class DeleteExpenseUseCaseTest : FunSpec({
         sut.execute(param = param)
 
         // assert
-        verify {
+        coVerify {
             messageClient.replySuccessDeleteExpense(messageId = deleteMessageId, expenseId = expenseId, expenseEventId = expenseEventId)
         }
     }
@@ -79,9 +79,9 @@ class DeleteExpenseUseCaseTest : FunSpec({
     test("返信の間に DB 接続が切れた場合も、1 回だけ返信する") {
         // setup
         val expenseClient = mockk<ExpenseClient>()
-        every { expenseClient.delete(expenseId = expenseId) } returns expenseEventId
+        coEvery { expenseClient.delete(expenseId = expenseId) } returns expenseEventId
         val messageClient = mockk<MessageClient>()
-        every {
+        coEvery {
             messageClient.replySuccessDeleteExpense(messageId = deleteMessageId, expenseId = expenseId, expenseEventId = expenseEventId)
         } answers { DbTestHelper.killAllConnections(mysql.jdbcUrl, mysql.username, mysql.password) } andThen Unit
 
@@ -95,7 +95,7 @@ class DeleteExpenseUseCaseTest : FunSpec({
         sut.execute(param = param)
 
         // assert
-        verify(exactly = 1) {
+        coVerify(exactly = 1) {
             messageClient.replySuccessDeleteExpense(messageId = deleteMessageId, expenseId = expenseId, expenseEventId = expenseEventId)
         }
     }
@@ -103,9 +103,9 @@ class DeleteExpenseUseCaseTest : FunSpec({
     test("支出の削除が何度やっても直らない失敗の場合、理由を削除メッセージに返信して正常に終わる") {
         // setup
         val expenseClient = mockk<ExpenseClient>()
-        every { expenseClient.delete(expenseId = expenseId) } throws UnrecoverableException(message = "test")
+        coEvery { expenseClient.delete(expenseId = expenseId) } throws UnrecoverableException(message = "test")
         val messageClient = mockk<MessageClient>()
-        every { messageClient.replyFailureDeleteExpense(messageId = deleteMessageId, reason = "test") } returns Unit
+        coEvery { messageClient.replyFailureDeleteExpense(messageId = deleteMessageId, reason = "test") } returns Unit
 
         val sut = DeleteExpenseUseCase(
             expenseIdRepository = ExpenseIdRepositoryImpl,
@@ -117,7 +117,7 @@ class DeleteExpenseUseCaseTest : FunSpec({
         sut.execute(param = param)
 
         // assert
-        verify { messageClient.replyFailureDeleteExpense(messageId = deleteMessageId, reason = "test") }
+        coVerify { messageClient.replyFailureDeleteExpense(messageId = deleteMessageId, reason = "test") }
     }
 
     test("メッセージ ID に紐づいた支出 ID がない場合、支出を削除せず、理由を削除メッセージに返信して正常に終わる") {
@@ -134,7 +134,7 @@ class DeleteExpenseUseCaseTest : FunSpec({
         sut.execute(param = param.copy(createMessageId = 1478034413110427844uL))
 
         // assert
-        verify {
+        coVerify {
             messageClient.replyFailureDeleteExpense(
                 messageId = deleteMessageId,
                 reason = "The expense ID for the given message was not found.: messageId = 1478034413110427844",
@@ -145,7 +145,7 @@ class DeleteExpenseUseCaseTest : FunSpec({
     test("支出の削除がそれ以外の失敗の場合、返信せずに例外を投げる") {
         // setup
         val expenseClient = mockk<ExpenseClient>()
-        every { expenseClient.delete(expenseId = expenseId) } throws RuntimeException("test")
+        coEvery { expenseClient.delete(expenseId = expenseId) } throws RuntimeException("test")
 
         val sut = DeleteExpenseUseCase(
             expenseIdRepository = ExpenseIdRepositoryImpl,

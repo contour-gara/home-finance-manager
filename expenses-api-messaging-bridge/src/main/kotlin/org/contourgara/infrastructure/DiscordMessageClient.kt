@@ -9,7 +9,6 @@ import dev.kord.rest.request.KtorRequestHandler
 import dev.kord.rest.request.RequestHandler
 import dev.kord.rest.request.RestRequestException
 import dev.kord.rest.service.RestClient
-import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.number
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -31,7 +30,7 @@ class DiscordMessageClient(
         RestClient(requestHandler = requestHandler)
     }
 
-    override fun replySuccessCreateExpense(
+    override suspend fun replySuccessCreateExpense(
         messageId: MessageId,
         expenseId: ExpenseId,
         expenseEventId: ExpenseEventId,
@@ -43,7 +42,7 @@ class DiscordMessageClient(
         }
     }
 
-    override fun replySuccessDeleteExpense(
+    override suspend fun replySuccessDeleteExpense(
         messageId: MessageId,
         expenseId: ExpenseId,
         expenseEventId: ExpenseEventId,
@@ -51,15 +50,15 @@ class DiscordMessageClient(
         replySuccess(messageId = messageId, expenseId = expenseId, expenseEventId = expenseEventId, messageContent = "支出を削除したっピ！", failIfNotExists = false)
     }
 
-    override fun replyFailureCreateExpense(messageId: MessageId, reason: String) {
+    override suspend fun replyFailureCreateExpense(messageId: MessageId, reason: String) {
         replyFailure(messageId = messageId, reason = reason, messageContent = "支出の登録に失敗したっピ")
     }
 
-    override fun replyFailureDeleteExpense(messageId: MessageId, reason: String) {
+    override suspend fun replyFailureDeleteExpense(messageId: MessageId, reason: String) {
         replyFailure(messageId = messageId, reason = reason, messageContent = "支出の削除に失敗したっピ")
     }
 
-    override fun postCanceledCreateExpense(expenseId: ExpenseId, expense: Expense) {
+    override suspend fun postCanceledCreateExpense(expenseId: ExpenseId, expense: Expense) {
         createMessage {
             content = "元のメッセージが消えていたので、支出の登録を取り消したっピ"
             embed {
@@ -81,7 +80,7 @@ class DiscordMessageClient(
         }
     }
 
-    private fun replySuccess(
+    private suspend fun replySuccess(
         messageId: MessageId,
         expenseId: ExpenseId,
         expenseEventId: ExpenseEventId,
@@ -102,7 +101,7 @@ class DiscordMessageClient(
         }
     }
 
-    private fun replyFailure(
+    private suspend fun replyFailure(
         messageId: MessageId,
         reason: String,
         messageContent: String,
@@ -114,7 +113,7 @@ class DiscordMessageClient(
         }
     }
 
-    private fun reply(
+    private suspend fun reply(
         messageId: MessageId,
         messageContent: String,
         failIfNotExists: Boolean,
@@ -139,11 +138,9 @@ class DiscordMessageClient(
             .orEmpty()
             .any { it.jsonObject["code"]?.jsonPrimitive?.content == "MESSAGE_REFERENCE_UNKNOWN_MESSAGE" }
 
-    private fun createMessage(builder: UserMessageCreateBuilder.() -> Unit) {
-        runBlocking {
-            restClient
-                .channel
-                .createMessage(channelId = Snowflake(value = expensesApiMessagingBridgeConfig.discordChannelId), builder = builder)
-        }
+    private suspend fun createMessage(builder: UserMessageCreateBuilder.() -> Unit) {
+        restClient
+            .channel
+            .createMessage(channelId = Snowflake(value = expensesApiMessagingBridgeConfig.discordChannelId), builder = builder)
     }
 }

@@ -22,7 +22,7 @@ class CreateExpenseUseCase(
 ) {
     private val log = LoggerFactory.getLogger(CreateExpenseUseCase::class.java)
 
-    fun execute(param: CreateExpenseParam) =
+    suspend fun execute(param: CreateExpenseParam) =
         param
             .toModel()
             .let { (messageId, expense) ->
@@ -34,7 +34,7 @@ class CreateExpenseUseCase(
                 }
             }
 
-    private fun create(messageId: MessageId, expense: Expense) {
+    private suspend fun create(messageId: MessageId, expense: Expense) {
         transaction {
             processedMessageIdRepository
                 .save(messageId = messageId)
