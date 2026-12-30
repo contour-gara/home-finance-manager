@@ -8,6 +8,7 @@ import dev.kord.common.entity.optional.orEmpty
 import dev.kord.core.behavior.interaction.modal
 import dev.kord.core.behavior.interaction.response.edit
 import dev.kord.core.behavior.interaction.response.respond
+import dev.kord.core.behavior.interaction.updatePublicMessage
 import dev.kord.core.cache.data.EmbedData
 import dev.kord.core.entity.interaction.InteractionCommand
 import dev.kord.core.event.interaction.ButtonInteractionCreateEvent
@@ -18,6 +19,7 @@ import dev.kord.rest.builder.component.ActionRowBuilder
 import dev.kord.rest.builder.component.actionRow
 import dev.kord.rest.builder.component.option
 import dev.kord.rest.builder.message.EmbedBuilder
+import dev.kord.rest.builder.message.MessageBuilder
 import dev.kord.rest.builder.message.embed
 import dev.kord.rest.builder.message.modify.InteractionResponseModifyBuilder
 import kotlinx.datetime.LocalDate
@@ -32,6 +34,7 @@ import org.contourgara.eventlistener.ExpenseFeature.CREATE_COMMAND_ARGUMENT_NAME
 import org.contourgara.eventlistener.ExpenseFeature.CREATE_COMMAND_ARGUMENT_NAME_YEAR
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import org.slf4j.LoggerFactory
 
 object ExpenseFeature : KoinComponent {
     const val CREATE_COMMAND_NAME = "create-expense"
@@ -70,6 +73,7 @@ object ExpenseFeature : KoinComponent {
     private val discordBotConfig: DiscordBotConfig by inject()
     private val createExpenseUseCase: CreateExpenseUseCase by inject()
     private val deleteExpenseUseCase: DeleteExpenseUseCase by inject()
+    private val log = LoggerFactory.getLogger(ExpenseFeature::class.java)
 
     suspend fun GuildChatInputCommandInteractionCreateEvent.sendSelectParamMessage() =
         when (interaction.channelId) {
@@ -195,27 +199,29 @@ object ExpenseFeature : KoinComponent {
             }
 
     suspend fun ButtonInteractionCreateEvent.submitCreateExpense() =
-        runCatching {
-            interaction
-                .message
-                .embeds
-                .first()
-                .data
-                .let { CreateExpenseRequest.fromEmbedData(embedData = it) }
-                .toParam(messageId = interaction.message.id)
-                .let { createExpenseUseCase.execute(createExpenseParam = it) }
-                .let { CreateExpenseResponse.fromDto(createExpenseDto = it) }
-        }
-            .onSuccess {
+        interaction
+            .message
+            .embeds
+            .first()
+            .data
+            .let { CreateExpenseRequest.fromEmbedData(embedData = it) }
+            .let { request ->
                 interaction
-                    .deferPublicMessageUpdate()
-                    .edit(builder = it.toInteractionResponseModifyBuilder())
-            }
-            .onFailure {
-                interaction
-                    .deferPublicMessageUpdate()
+                    .updatePublicMessage(builder = request.toProcessingMessageBuilder())
                     .edit {
-                        content = it.message
+                        runCatching { createExpenseUseCase.execute(createExpenseParam = request.toParam(messageId = interaction.message.id)) }
+                            .onSuccess { apply(CreateExpenseResponse.fromDto(createExpenseDto = it).toInteractionResponseModifyBuilder()) }
+                            .onFailure {
+                                apply(request.toInteractionResponseModifyBuilder())
+                                content = when (it) {
+                                    is IllegalArgumentException -> it.message
+
+                                    else -> {
+                                        log.error("Failed to send request to Kafka.", it)
+                                        "支出の登録の依頼を送れなかったっピ もう一度ボタンを押してっピ"
+                                    }
+                                }
+                            }
                     }
             }
 
@@ -300,7 +306,16 @@ data class CreateExpenseRequest(
         actionRow(builder = toPayerActionRowBuilder())
         actionRow(builder = toCategoryActionRowBuilder())
         actionRow(builder = toMemoActionRowBuilder())
-        actionRow(builder = toSubmitActionRowBuilder())
+        actionRow(builder = toSubmitActionRowBuilder(disabled = payer == null || category == null || memo == null))
+    }
+
+    fun toProcessingMessageBuilder(): MessageBuilder.() -> Unit = {
+        content = "支出の登録を処理中っピ"
+        embed(builder = toEmbedBuilder())
+        actionRow(builder = toPayerActionRowBuilder())
+        actionRow(builder = toCategoryActionRowBuilder())
+        actionRow(builder = toMemoActionRowBuilder())
+        actionRow(builder = toSubmitActionRowBuilder(disabled = true))
     }
 
     fun toEmbedBuilder(): EmbedBuilder.() -> Unit = {
@@ -349,13 +364,13 @@ data class CreateExpenseRequest(
         }
     }
 
-    private fun toSubmitActionRowBuilder(): ActionRowBuilder.() -> Unit = {
+    private fun toSubmitActionRowBuilder(disabled: Boolean): ActionRowBuilder.() -> Unit = {
         interactionButton(
             customId = ExpenseFeature.SUBMIT_BUTTON_ID,
             style = ButtonStyle.Primary,
         ) {
             label = ExpenseFeature.BUTTON_LABEL_SUBMIT_CREATE
-            disabled = payer == null || category == null || memo == null
+            this.disabled = disabled
         }
     }
 
@@ -391,7 +406,7 @@ data class CreateExpenseResponse(
     }
 
     fun toInteractionResponseModifyBuilder(): InteractionResponseModifyBuilder.() -> Unit = {
-        content = "支出が作成されたっピ"
+        content = "支出の登録を受け付けたっピ 結果は後で知らせるっピ"
         embed(builder = toEmbedBuilder())
         actionRow {
             stringSelect(customId = ExpenseFeature.SELECT_PAYER_ID) {
