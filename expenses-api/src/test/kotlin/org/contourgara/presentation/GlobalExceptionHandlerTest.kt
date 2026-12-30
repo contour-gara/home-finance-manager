@@ -13,7 +13,7 @@ import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.install
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.testing.testApplication
-import io.mockk.every
+import io.mockk.coEvery
 import io.mockk.mockk
 import org.contourgara.application.CreateExpenseUseCase
 import org.contourgara.application.DeleteExpenseUseCase
@@ -100,7 +100,7 @@ class GlobalExceptionHandlerTest : FunSpec({
             // setup
             val deleteExpenseUseCase = mockk<DeleteExpenseUseCase>()
             val createExpenseUseCase = mockk<CreateExpenseUseCase>()
-            every { createExpenseUseCase.execute(any()) } throws
+            coEvery { createExpenseUseCase.execute(any()) } throws
                 ValidationException(
                     title = "test",
                     errors = listOf("test"),
@@ -141,7 +141,7 @@ class GlobalExceptionHandlerTest : FunSpec({
         testApplication {
             // setup
             val deleteExpenseUseCase = mockk<DeleteExpenseUseCase>()
-            every { deleteExpenseUseCase.execute(expenseId = "01K4MXEKC0PMTJ8FA055N4SH79") } throws ExpenseNotFoundException(title = "test", errors = listOf("test"))
+            coEvery { deleteExpenseUseCase.execute(expenseId = "01K4MXEKC0PMTJ8FA055N4SH79") } throws ExpenseNotFoundException(title = "test", errors = listOf("test"))
             val createExpenseUseCase = mockk<CreateExpenseUseCase>()
 
             application {
@@ -167,7 +167,7 @@ class GlobalExceptionHandlerTest : FunSpec({
             // setup
             val deleteExpenseUseCase = mockk<DeleteExpenseUseCase>()
             val createExpenseUseCase = mockk<CreateExpenseUseCase>()
-            every { createExpenseUseCase.execute(any()) } throws IdempotencyKeyReusedException(title = "test", errors = listOf("test"))
+            coEvery { createExpenseUseCase.execute(any()) } throws IdempotencyKeyReusedException(title = "test", errors = listOf("test"))
 
             application {
                 install(plugin = ContentNegotiation) {
@@ -205,7 +205,7 @@ class GlobalExceptionHandlerTest : FunSpec({
             // setup
             val deleteExpenseUseCase = mockk<DeleteExpenseUseCase>()
             val createExpenseUseCase = mockk<CreateExpenseUseCase>()
-            every { createExpenseUseCase.execute(any()) } throws RuntimeException("test")
+            coEvery { createExpenseUseCase.execute(any()) } throws RuntimeException("test")
 
             application {
                 install(plugin = ContentNegotiation) {

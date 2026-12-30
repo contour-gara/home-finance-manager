@@ -14,7 +14,7 @@ import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.install
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.testing.testApplication
-import io.mockk.every
+import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.datetime.LocalDate
 import org.contourgara.application.CreateExpenseDto
@@ -29,7 +29,7 @@ class ExpenseRoutingTest : FunSpec({
             // setup
             val deleteExpenseUseCase = mockk<DeleteExpenseUseCase>()
             val createExpenseUseCase = mockk<CreateExpenseUseCase>()
-            every {
+            coEvery {
                 createExpenseUseCase
                     .execute(
                         param = CreateExpenseParam(
@@ -82,7 +82,7 @@ class ExpenseRoutingTest : FunSpec({
             // setup
             val deleteExpenseUseCase = mockk<DeleteExpenseUseCase>()
             val createExpenseUseCase = mockk<CreateExpenseUseCase>()
-            every {
+            coEvery {
                 createExpenseUseCase
                     .execute(
                         param = CreateExpenseParam(
@@ -137,7 +137,7 @@ class ExpenseRoutingTest : FunSpec({
             // setup
             val createExpenseUseCase = mockk<CreateExpenseUseCase>()
             val deleteExpenseUseCase = mockk<DeleteExpenseUseCase>()
-            every {
+            coEvery {
                 deleteExpenseUseCase
                     .execute(
                         expenseId = "01K4MXEKC0PMTJ8FA055N4SH79",

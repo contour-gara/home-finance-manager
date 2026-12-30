@@ -4,6 +4,7 @@ import arrow.core.Either
 import io.kotest.assertions.throwables.shouldThrowExactly
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.datetime.LocalDate
@@ -90,7 +91,7 @@ class DeleteExpenseUseCaseTest : FunSpec({
             amount = Amount(value = 500),
         )
         every { expenseEventRepository.findByExpenseId(expenseId = expenseId) } returns Either.Right(value = expenseEvent)
-        every { idClient.nextExpensesEventId() } returns deleteEventId
+        coEvery { idClient.nextExpensesEventId() } returns deleteEventId
         every { expenseEventRepository.save(expenseEvent = deleteExpenseEvent) } returns deleteExpenseEvent
         every { expenseRepository.findById(expenseId = expenseId) } returns expense
         every { expensesRepository.findLatestExpenses(year = expense.date.year, month = expense.date.month, payer = expense.payer, category = expense.category) } returns beforeExpenses
@@ -110,6 +111,7 @@ class DeleteExpenseUseCaseTest : FunSpec({
         val expenseEventRepository = mockk<ExpenseEventRepository>()
         val expensesRepository = mockk<ExpensesRepository>()
         val idClient = mockk<IdClient>()
+        coEvery { idClient.nextExpensesEventId() } returns ExpenseEventId(value = ULID.parseULID(ulidString = "01KDYJFY2W5B9TJ290NWMP6EP8"))
         val sut = DeleteExpenseUseCase(
             expenseRepository = expenseRepository,
             expenseEventRepository = expenseEventRepository,
@@ -132,6 +134,7 @@ class DeleteExpenseUseCaseTest : FunSpec({
         val expenseEventRepository = mockk<ExpenseEventRepository>()
         val expensesRepository = mockk<ExpensesRepository>()
         val idClient = mockk<IdClient>()
+        coEvery { idClient.nextExpensesEventId() } returns ExpenseEventId(value = ULID.parseULID(ulidString = "01KDYJFY2W5B9TJ290NWMP6EP8"))
         val sut = DeleteExpenseUseCase(
             expenseRepository = expenseRepository,
             expenseEventRepository = expenseEventRepository,

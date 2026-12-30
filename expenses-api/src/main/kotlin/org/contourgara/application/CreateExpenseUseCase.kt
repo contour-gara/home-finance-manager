@@ -7,10 +7,13 @@ import arrow.core.raise.either
 import arrow.core.raise.ensure
 import arrow.core.raise.zipOrAccumulate
 import arrow.core.toEitherNel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.contourgara.domain.Error
 import org.contourgara.domain.EventCategory
 import org.contourgara.domain.Expense
 import org.contourgara.domain.ExpenseEvent
+import org.contourgara.domain.ExpenseEventId
 import org.contourgara.domain.Expenses
 import org.contourgara.domain.IdempotencyKey
 import org.contourgara.domain.IdempotencyKeyReusedError
@@ -20,7 +23,7 @@ import org.contourgara.domain.infrastructure.ExpensesRepository
 import org.contourgara.domain.infrastructure.IdClient
 import org.contourgara.domain.infrastructure.IdempotencyKeyRepository
 import org.contourgara.domain.toException
-import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import org.jetbrains.exposed.v1.jdbc.transactions.suspendTransaction
 
 class CreateExpenseUseCase(
     private val expenseRepository: ExpenseRepository,
@@ -29,26 +32,31 @@ class CreateExpenseUseCase(
     private val expensesRepository: ExpensesRepository,
     private val idempotencyKeyRepository: IdempotencyKeyRepository,
 ) {
-    fun execute(param: CreateExpenseParam): CreateExpenseDto =
-        transaction {
-            either {
-                zipOrAccumulate(
-                    action1 = { param.toModel(expenseId = idClient.nextExpensesId().value.toString()).bindNel() },
-                    action2 = { param.toIdempotencyKey().bindNel() },
-                ) { expense, idempotencyKey ->
-                    idempotencyKey
-                        ?.let { findCreated(expense = expense, idempotencyKey = it).bind() }
-                        ?: create(expense = expense, idempotencyKey = idempotencyKey)
-                }
-            }.let {
-                when (it) {
-                    is Either.Left -> throw it.value.toException()
+    suspend fun execute(param: CreateExpenseParam): CreateExpenseDto =
+        withContext(context = Dispatchers.IO) {
+            suspendTransaction {
+                Pair(first = idClient.nextExpensesId(), second = idClient.nextExpensesEventId())
+                    .let { (expenseId, expenseEventId) ->
+                        either {
+                            zipOrAccumulate(
+                                action1 = { param.toModel(expenseId = expenseId.value.toString()).bindNel() },
+                                action2 = { param.toIdempotencyKey().bindNel() },
+                            ) { expense, idempotencyKey ->
+                                idempotencyKey
+                                    ?.let { findCreated(expense = expense, idempotencyKey = it).bind() }
+                                    ?: create(expense = expense, expenseEventId = expenseEventId, idempotencyKey = idempotencyKey)
+                            }
+                        }.let {
+                            when (it) {
+                                is Either.Left -> throw it.value.toException()
 
-                    is Either.Right -> CreateExpenseDto.of(
-                        expenseId = it.value.expenseId,
-                        expenseEventId = it.value.expenseEventId,
-                    )
-                }
+                                is Either.Right -> CreateExpenseDto.of(
+                                    expenseId = it.value.expenseId,
+                                    expenseEventId = it.value.expenseEventId,
+                                )
+                            }
+                        }
+                    }
             }
         }
 
@@ -64,13 +72,13 @@ class CreateExpenseUseCase(
                 ?.let { expenseEventRepository.findCreateEvent(expenseId = it).toEitherNel().bind() }
         }
 
-    private fun create(expense: Expense, idempotencyKey: IdempotencyKey?): ExpenseEvent =
+    private fun create(expense: Expense, expenseEventId: ExpenseEventId, idempotencyKey: IdempotencyKey?): ExpenseEvent =
         expenseRepository
             .create(expense)
             .let {
                 expenseEventRepository.save(
                     ExpenseEvent(
-                        expenseEventId = idClient.nextExpensesEventId(),
+                        expenseEventId = expenseEventId,
                         expenseId = it.expenseId,
                         eventCategory = EventCategory.CREATE,
                     ),

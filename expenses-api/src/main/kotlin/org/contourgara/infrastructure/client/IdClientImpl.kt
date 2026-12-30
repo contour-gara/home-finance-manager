@@ -8,7 +8,6 @@ import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.plugins.logging.Logging
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
-import kotlinx.coroutines.runBlocking
 import org.contourgara.AppConfig
 import org.contourgara.domain.ExpenseEventId
 import org.contourgara.domain.ExpenseId
@@ -35,21 +34,17 @@ class IdClientImpl(
         }
     }
 
-    override fun nextExpensesId(): ExpenseId =
-        runBlocking {
-            httpClient
-                .get(urlString = "/next-ulid")
-                .bodyAsText()
-                .let { ULID.parseULID(it) }
-                .let { ExpenseId(value = it) }
-        }
+    override suspend fun nextExpensesId(): ExpenseId =
+        httpClient
+            .get(urlString = "/next-ulid")
+            .bodyAsText()
+            .let { ULID.parseULID(it) }
+            .let { ExpenseId(value = it) }
 
-    override fun nextExpensesEventId(): ExpenseEventId =
-        runBlocking {
-            httpClient
-                .get(urlString = "/next-ulid")
-                .bodyAsText()
-                .let { ULID.parseULID(it) }
-                .let { ExpenseEventId(value = it) }
-        }
+    override suspend fun nextExpensesEventId(): ExpenseEventId =
+        httpClient
+            .get(urlString = "/next-ulid")
+            .bodyAsText()
+            .let { ULID.parseULID(it) }
+            .let { ExpenseEventId(value = it) }
 }

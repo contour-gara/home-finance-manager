@@ -4,6 +4,7 @@ import arrow.core.Either
 import io.kotest.assertions.throwables.shouldThrowExactly
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -85,8 +86,8 @@ class CreateExpenseUseCaseTest : FunSpec({
         every { expenseRepository.create(expense) } returns expense
 
         val idClient = mockk<IdClient>()
-        every { idClient.nextExpensesId() } returns expenseId
-        every { idClient.nextExpensesEventId() } returns expenseEventId
+        coEvery { idClient.nextExpensesId() } returns expenseId
+        coEvery { idClient.nextExpensesEventId() } returns expenseEventId
 
         val expenseEventRepository = mockk<ExpenseEventRepository>()
         every { expenseEventRepository.save(expenseEvent) } returns expenseEvent
@@ -167,8 +168,8 @@ class CreateExpenseUseCaseTest : FunSpec({
         every { expenseRepository.create(expense) } returns expense
 
         val idClient = mockk<IdClient>()
-        every { idClient.nextExpensesId() } returns expenseId
-        every { idClient.nextExpensesEventId() } returns expenseEventId
+        coEvery { idClient.nextExpensesId() } returns expenseId
+        coEvery { idClient.nextExpensesEventId() } returns expenseEventId
 
         val expenseEventRepository = mockk<ExpenseEventRepository>()
         every { expenseEventRepository.save(expenseEvent) } returns expenseEvent
@@ -243,8 +244,8 @@ class CreateExpenseUseCaseTest : FunSpec({
             every { expenseRepository.create(expense) } returns expense
 
             val idClient = mockk<IdClient>()
-            every { idClient.nextExpensesId() } returns expenseId
-            every { idClient.nextExpensesEventId() } returns expenseEventId
+            coEvery { idClient.nextExpensesId() } returns expenseId
+            coEvery { idClient.nextExpensesEventId() } returns expenseEventId
 
             val expenseEventRepository = mockk<ExpenseEventRepository>()
             every { expenseEventRepository.save(expenseEvent) } returns expenseEvent
@@ -285,7 +286,8 @@ class CreateExpenseUseCaseTest : FunSpec({
             every { expenseRepository.findById(expenseId = expenseId) } returns expense
 
             val idClient = mockk<IdClient>()
-            every { idClient.nextExpensesId() } returns ExpenseId(ULID.parseULID("01K4MXEKC0PMTJ8FA055N4SH80"))
+            coEvery { idClient.nextExpensesId() } returns ExpenseId(ULID.parseULID("01K4MXEKC0PMTJ8FA055N4SH80"))
+            coEvery { idClient.nextExpensesEventId() } returns ExpenseEventId(ULID.parseULID("01KD27JEZQQY88RG18034YZHBW"))
 
             val expenseEventRepository = mockk<ExpenseEventRepository>()
             every { expenseEventRepository.findCreateEvent(expenseId = expenseId) } returns Either.Right(value = expenseEvent)
@@ -318,7 +320,8 @@ class CreateExpenseUseCaseTest : FunSpec({
             every { expenseRepository.findById(expenseId = expenseId) } returns expense.copy(amount = Amount(value = 500))
 
             val idClient = mockk<IdClient>()
-            every { idClient.nextExpensesId() } returns ExpenseId(ULID.parseULID("01K4MXEKC0PMTJ8FA055N4SH80"))
+            coEvery { idClient.nextExpensesId() } returns ExpenseId(ULID.parseULID("01K4MXEKC0PMTJ8FA055N4SH80"))
+            coEvery { idClient.nextExpensesEventId() } returns expenseEventId
 
             val idempotencyKeyRepository = mockk<IdempotencyKeyRepository>()
             every { idempotencyKeyRepository.findExpenseId(idempotencyKey = idempotencyKey) } returns expenseId
@@ -340,7 +343,8 @@ class CreateExpenseUseCaseTest : FunSpec({
         test("支出作成メソッドが、冪等キーが不正な場合は支出を作成せず、例外を投げる") {
             // setup
             val idClient = mockk<IdClient>()
-            every { idClient.nextExpensesId() } returns expenseId
+            coEvery { idClient.nextExpensesId() } returns expenseId
+            coEvery { idClient.nextExpensesEventId() } returns expenseEventId
 
             val sut = CreateExpenseUseCase(
                 expenseRepository = mockk<ExpenseRepository>(),
@@ -366,8 +370,8 @@ class CreateExpenseUseCaseTest : FunSpec({
             every { expenseRepository.findById(expenseId = savedExpenseId) } returns expense.copy(expenseId = savedExpenseId)
 
             val idClient = mockk<IdClient>()
-            every { idClient.nextExpensesId() } returns expenseId
-            every { idClient.nextExpensesEventId() } returns expenseEventId
+            coEvery { idClient.nextExpensesId() } returns expenseId
+            coEvery { idClient.nextExpensesEventId() } returns expenseEventId
 
             val expenseEventRepository = mockk<ExpenseEventRepository>()
             every { expenseEventRepository.save(expenseEvent) } returns expenseEvent

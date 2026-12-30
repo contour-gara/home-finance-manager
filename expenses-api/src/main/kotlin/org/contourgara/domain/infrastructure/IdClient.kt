@@ -4,6 +4,6 @@ import org.contourgara.domain.ExpenseEventId
 import org.contourgara.domain.ExpenseId
 
 interface IdClient {
-    fun nextExpensesId(): ExpenseId
-    fun nextExpensesEventId(): ExpenseEventId
+    suspend fun nextExpensesId(): ExpenseId
+    suspend fun nextExpensesEventId(): ExpenseEventId
 }
