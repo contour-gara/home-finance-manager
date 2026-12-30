@@ -6,8 +6,12 @@ import arrow.core.raise.ExperimentalRaiseAccumulateApi
 import arrow.core.raise.accumulate
 import arrow.core.raise.either
 import dev.kord.common.Color
+import dev.kord.common.entity.ButtonStyle
 import dev.kord.common.entity.Snowflake
+import dev.kord.rest.builder.component.actionRow
 import dev.kord.rest.builder.message.EmbedBuilder
+import dev.kord.rest.builder.message.MessageBuilder
+import dev.kord.rest.builder.message.embed
 import org.contourgara.application.DeleteBillDto
 import org.contourgara.eventlistener.RegisterBillValidation.RegisterBillValidationError
 
@@ -35,7 +39,21 @@ data class DeleteBillResponse private constructor(
             }
     }
 
-    fun toEmbedBuilder(): EmbedBuilder.() -> Unit = {
+    fun toMessageBuilder(channelId: String): MessageBuilder.() -> Unit = {
+        content = "https://discord.com/channels/889318150615744523/$channelId/$registerBillMessageId の請求の削除を受け付けたっピ 結果は後で知らせるっピ"
+        embed(toEmbedBuilder())
+        actionRow {
+            interactionButton(
+                customId = DeleteBillFeature.DELETE_BILL_BUTTON_ID,
+                style = ButtonStyle.Success,
+            ) {
+                label = "削除"
+                disabled = true
+            }
+        }
+    }
+
+    private fun toEmbedBuilder(): EmbedBuilder.() -> Unit = {
         title = "入力情報だっピ"
         color = Color(0, 255, 0)
         field(name = "請求 ID", inline = true, value = { billId })

@@ -2,23 +2,25 @@ package org.contourgara.eventlistener
 
 import arrow.core.Either
 import arrow.core.NonEmptyList
-import arrow.core.flatMap
 import dev.kord.common.Color
 import dev.kord.common.entity.ButtonStyle
 import dev.kord.common.entity.Snowflake
 import dev.kord.core.Kord
 import dev.kord.core.behavior.interaction.response.edit
 import dev.kord.core.behavior.interaction.response.respond
+import dev.kord.core.behavior.interaction.updatePublicMessage
 import dev.kord.core.entity.channel.MessageChannel
 import dev.kord.core.event.interaction.ButtonInteractionCreateEvent
 import dev.kord.core.event.interaction.GuildChatInputCommandInteractionCreateEvent
 import dev.kord.rest.builder.component.actionRow
 import dev.kord.rest.builder.message.EmbedBuilder
+import dev.kord.rest.builder.message.MessageBuilder
 import dev.kord.rest.builder.message.embed
 import org.contourgara.DiscordBotConfig
 import org.contourgara.application.DeleteBillUseCase
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import org.slf4j.LoggerFactory
 import kotlin.getValue
 
 object DeleteBillFeature : KoinComponent {
@@ -29,6 +31,7 @@ object DeleteBillFeature : KoinComponent {
     const val DELETE_BILL_BUTTON_ID = "delete-bill-button"
     private val deleteBillUseCase: DeleteBillUseCase by inject()
     private val discordBotConfig: DiscordBotConfig by inject()
+    private val log = LoggerFactory.getLogger(DeleteBillFeature::class.java)
 
     suspend fun GuildChatInputCommandInteractionCreateEvent.sendConfirmDeleteMessage() =
         interaction.deferPublicResponse().respond {
@@ -72,42 +75,43 @@ object DeleteBillFeature : KoinComponent {
     suspend fun ButtonInteractionCreateEvent.pushDeleteBillButton() =
         interaction.message.embeds.first().data
             .let { DeleteBillRequest.fromEnbedData(it) }
-            .map { deleteBillUseCase.execute(it.toParam()) }
-            .flatMap { DeleteBillResponse.from(it) }
-            .let {
-                when (it) {
-                    is Either.Left ->
-                        interaction.deferPublicMessageUpdate().edit {
-                            content = "請求情報の取得に失敗したっピ"
-                            embed(it.value.toEmbedBuilder())
-                            actionRow {
-                                interactionButton(
-                                    customId = DELETE_BILL_BUTTON_ID,
-                                    style = ButtonStyle.Secondary,
-                                ) {
-                                    label = "削除"
-                                    disabled = true
-                                }
-                            }
-                        }
+            .let { request ->
+                when (request) {
+                    is Either.Left -> interaction.deferPublicMessageUpdate().edit(request.value.toInvalidMessageBuilder())
 
-                    is Either.Right -> {
-                        interaction.deferPublicMessageUpdate().edit {
-                            content = "${kord.getMessageUrl(it.value.registerBillMessageId)} の請求が削除されたっピ"
-                            embed(it.value.toEmbedBuilder())
-                            actionRow {
-                                interactionButton(
-                                    customId = DELETE_BILL_BUTTON_ID,
-                                    style = ButtonStyle.Success,
-                                ) {
-                                    label = "削除"
-                                    disabled = true
-                                }
+                    is Either.Right ->
+                        interaction
+                            .updatePublicMessage(request.value.toProcessingMessageBuilder())
+                            .edit {
+                                runCatching { deleteBillUseCase.execute(request.value.toParam()) }
+                                    .map { DeleteBillResponse.from(it) }
+                                    .onSuccess {
+                                        when (it) {
+                                            is Either.Left -> apply(it.value.toInvalidMessageBuilder())
+                                            is Either.Right -> apply(it.value.toMessageBuilder(channelId = discordBotConfig.channelId))
+                                        }
+                                    }
+                                    .onFailure {
+                                        log.error("Failed to send request to Kafka.", it)
+                                        apply(request.value.toFailedMessageBuilder())
+                                    }
                             }
-                        }
-                    }
                 }
             }
+
+    private fun NonEmptyList<RegisterBillValidation.RegisterBillValidationError>.toInvalidMessageBuilder(): MessageBuilder.() -> Unit = {
+        content = "請求情報の取得に失敗したっピ"
+        embed(this@toInvalidMessageBuilder.toEmbedBuilder())
+        actionRow {
+            interactionButton(
+                customId = DELETE_BILL_BUTTON_ID,
+                style = ButtonStyle.Secondary,
+            ) {
+                label = "削除"
+                disabled = true
+            }
+        }
+    }
 
     private fun NonEmptyList<RegisterBillValidation.RegisterBillValidationError>.toEmbedBuilder(): EmbedBuilder.() -> Unit = {
         title = "Bad Request だっピ"

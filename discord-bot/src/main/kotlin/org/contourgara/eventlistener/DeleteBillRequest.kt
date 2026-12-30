@@ -6,10 +6,15 @@ import arrow.core.raise.ExperimentalRaiseAccumulateApi
 import arrow.core.raise.accumulate
 import arrow.core.raise.either
 import dev.kord.common.Color
+import dev.kord.common.entity.ButtonStyle
 import dev.kord.common.entity.Snowflake
 import dev.kord.common.entity.optional.orEmpty
 import dev.kord.core.cache.data.EmbedData
+import dev.kord.rest.builder.component.ActionRowBuilder
+import dev.kord.rest.builder.component.actionRow
 import dev.kord.rest.builder.message.EmbedBuilder
+import dev.kord.rest.builder.message.MessageBuilder
+import dev.kord.rest.builder.message.embed
 import org.contourgara.application.DeleteBillParam
 import org.contourgara.eventlistener.RegisterBillValidation.RegisterBillValidationError
 import ulid.ULID
@@ -75,6 +80,28 @@ data class DeleteBillRequest private constructor(
             name = "請求登録メッセージ ID"
             inline = true
             value = registerBillMessageId.toString()
+        }
+    }
+
+    fun toProcessingMessageBuilder(): MessageBuilder.() -> Unit = {
+        content = "請求の削除を処理中っピ"
+        embed(toEmbedBuilder())
+        actionRow(toDeleteActionRowBuilder(disabled = true))
+    }
+
+    fun toFailedMessageBuilder(): MessageBuilder.() -> Unit = {
+        content = "請求の削除の依頼を送れなかったっピ もう一度ボタンを押してっピ"
+        embed(toEmbedBuilder())
+        actionRow(toDeleteActionRowBuilder(disabled = false))
+    }
+
+    private fun toDeleteActionRowBuilder(disabled: Boolean): ActionRowBuilder.() -> Unit = {
+        interactionButton(
+            customId = DeleteBillFeature.DELETE_BILL_BUTTON_ID,
+            style = ButtonStyle.Danger,
+        ) {
+            label = "削除"
+            this.disabled = disabled
         }
     }
 
