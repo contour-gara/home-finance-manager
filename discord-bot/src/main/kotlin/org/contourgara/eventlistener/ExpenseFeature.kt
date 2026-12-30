@@ -33,7 +33,7 @@ import org.contourgara.eventlistener.ExpenseFeature.CREATE_COMMAND_ARGUMENT_NAME
 import org.contourgara.eventlistener.ExpenseFeature.CREATE_COMMAND_ARGUMENT_NAME_MONTH
 import org.contourgara.eventlistener.ExpenseFeature.CREATE_COMMAND_ARGUMENT_NAME_YEAR
 import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
+import org.koin.core.component.get
 import org.slf4j.LoggerFactory
 
 object ExpenseFeature : KoinComponent {
@@ -70,9 +70,9 @@ object ExpenseFeature : KoinComponent {
     const val BUTTON_LABEL_MEMO = "メモを入力"
     const val BUTTON_LABEL_SUBMIT_CREATE = "送信"
 
-    private val discordBotConfig: DiscordBotConfig by inject()
-    private val createExpenseUseCase: CreateExpenseUseCase by inject()
-    private val deleteExpenseUseCase: DeleteExpenseUseCase by inject()
+    private val discordBotConfig: DiscordBotConfig get() = get()
+    private val createExpenseUseCase: CreateExpenseUseCase get() = get()
+    private val deleteExpenseUseCase: DeleteExpenseUseCase get() = get()
     private val log = LoggerFactory.getLogger(ExpenseFeature::class.java)
 
     suspend fun GuildChatInputCommandInteractionCreateEvent.sendSelectParamMessage() =

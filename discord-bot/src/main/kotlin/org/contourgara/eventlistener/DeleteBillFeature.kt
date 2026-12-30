@@ -19,7 +19,7 @@ import dev.kord.rest.builder.message.embed
 import org.contourgara.DiscordBotConfig
 import org.contourgara.application.DeleteBillUseCase
 import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
+import org.koin.core.component.get
 import org.slf4j.LoggerFactory
 import kotlin.getValue
 
@@ -29,8 +29,8 @@ object DeleteBillFeature : KoinComponent {
     const val DELETE_BILL_COMMAND_ARGUMENT = "message-id"
     const val DELETE_BILL_COMMAND_ARGUMENT_DESCRIPTION = "登録したメッセージ ID"
     const val DELETE_BILL_BUTTON_ID = "delete-bill-button"
-    private val deleteBillUseCase: DeleteBillUseCase by inject()
-    private val discordBotConfig: DiscordBotConfig by inject()
+    private val deleteBillUseCase: DeleteBillUseCase get() = get()
+    private val discordBotConfig: DiscordBotConfig get() = get()
     private val log = LoggerFactory.getLogger(DeleteBillFeature::class.java)
 
     suspend fun GuildChatInputCommandInteractionCreateEvent.sendConfirmDeleteMessage() =
