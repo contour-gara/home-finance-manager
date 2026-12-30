@@ -9,7 +9,7 @@ import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.install
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.testing.testApplication
-import io.mockk.every
+import io.mockk.coEvery
 import io.mockk.mockk
 import org.contourgara.application.MonthlyExpensesQueryService
 
@@ -18,7 +18,7 @@ class ConfigureExpensesRoutingTest : FunSpec({
         testApplication {
             // setup
             val monthlyExpensesQueryService = mockk<MonthlyExpensesQueryService>()
-            every {
+            coEvery {
                 monthlyExpensesQueryService
                     .execute(
                         year = 2026,
@@ -54,7 +54,7 @@ class ConfigureExpensesRoutingTest : FunSpec({
         testApplication {
             // setup
             val monthlyExpensesQueryService = mockk<MonthlyExpensesQueryService>()
-            every {
+            coEvery {
                 monthlyExpensesQueryService
                     .execute(
                         year = 2026,
