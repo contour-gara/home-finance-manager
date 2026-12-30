@@ -26,6 +26,7 @@ data class Display(
     val content: String,
     val fields: Map<String, String>,
     val enabledComponents: Set<String>,
+    val isError: Boolean = false,
 )
 
 class FakeDiscord(
@@ -135,6 +136,7 @@ class FakeDiscord(
                     ?.map { it["custom_id"]!!.jsonPrimitive.content }
                     ?.toSet()
                     ?: display.enabledComponents,
+                isError = message["embeds"]?.jsonArray?.single()?.let { it.jsonObject["color"]?.jsonPrimitive?.int == ERROR_COLOR } ?: display.isError,
             )
         }
     }
@@ -144,6 +146,7 @@ class FakeDiscord(
         const val MESSAGE_ID = "50"
         val THINKING = Display(content = "考え中", fields = emptyMap(), enabledComponents = emptySet())
         private const val DEFERRED_MESSAGE_TYPE = 5
+        private const val ERROR_COLOR = 0xFF0000
         private val JSON = Json { ignoreUnknownKeys = true }
     }
 }

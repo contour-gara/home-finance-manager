@@ -39,7 +39,7 @@ class ExpenseFeatureTest : KoinTest, FunSpec() {
             val messageId = Snowflake(FakeDiscord.MESSAGE_ID)
             val expense = Expense(amount = 1000, category = "FOOD", payer = "GARA", localDate = LocalDate(year = 2026, month = 4, day = 18), memo = "test")
 
-            test("存在しない日付なら、日付が不正であることを表示し、ボタンを押せない") {
+            test("存在しない日付なら、日付が不正であることをエラーとして表示し、ボタンを押せない") {
                 // setup
                 declareMock<EventSendClient> {}
                 val discord = FakeDiscord(fields = fields + ("日付" to "2026 年 2 月 29 日"), buttonId = "submit-button")
@@ -52,6 +52,7 @@ class ExpenseFeatureTest : KoinTest, FunSpec() {
                     content = "存在しない日付: 2026 年 2 月 29 日",
                     fields = fields + ("日付" to "2026 年 2 月 29 日"),
                     enabledComponents = emptySet(),
+                    isError = true,
                 )
             }
 

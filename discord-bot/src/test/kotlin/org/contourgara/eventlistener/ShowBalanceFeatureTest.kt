@@ -41,6 +41,7 @@ class ShowBalanceFeatureTest : KoinTest, FunSpec() {
                     content = "リクエストが失敗したっピ",
                     fields = mapOf("lender" to "請求者は gara か yuki でないとならない: undefined"),
                     enabledComponents = emptySet(),
+                    isError = true,
                 )
             }
 
