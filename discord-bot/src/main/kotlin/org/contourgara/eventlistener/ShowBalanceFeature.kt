@@ -18,35 +18,36 @@ import org.contourgara.eventlistener.RegisterBillValidation.RegisterBillValidati
 import org.contourgara.eventlistener.RegisterBillValidation.validateLender
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import org.slf4j.LoggerFactory
 
 object ShowBalanceFeature : KoinComponent {
     const val SHOW_BALANCE_COMMAND_NAME = "show-balance"
     const val SHOW_BALANCE_COMMAND_DESCRIPTION = "残高を問い合わせるっピ"
     private val showBalanceUseCase: ShowBalanceUseCase by inject()
     private val discordBotConfig: DiscordBotConfig by inject()
+    private val log = LoggerFactory.getLogger(ShowBalanceFeature::class.java)
 
     suspend fun GuildChatInputCommandInteractionCreateEvent.requestShowBalance() =
         when (interaction.channelId) {
-            Snowflake(discordBotConfig.channelId) -> {
+            Snowflake(discordBotConfig.channelId) -> interaction.deferPublicResponse().respond {
                 interaction.user.id.value.toLong()
                     .let { ShowBalanceRequest.from(it) }
-                    .map { it.toParam() }
-                    .map { showBalanceUseCase.execute(it) }
-                    .also {
-                        interaction.deferPublicResponse().respond {
-                            when (it) {
-                                is Either.Left -> {
-                                    content = "リクエストが失敗したっピ"
-                                    embed(it.value.toEmbedBuilder())
-                                }
-
-                                is Either.Right -> {
-                                    content = "リクエストが成功したっピ"
-                                }
+                    .let {
+                        when (it) {
+                            is Either.Left -> {
+                                content = "リクエストが失敗したっピ"
+                                embed(it.value.toEmbedBuilder())
                             }
+
+                            is Either.Right ->
+                                runCatching { showBalanceUseCase.execute(it.value.toParam()) }
+                                    .onSuccess { content = "残高の問い合わせを受け付けたっピ 結果は後で知らせるっピ" }
+                                    .onFailure { e ->
+                                        log.error("Failed to send request to Kafka.", e)
+                                        content = "残高の問い合わせの依頼を送れなかったっピ もう一度コマンドを実行してっピ"
+                                    }
                         }
                     }
-                    .let { Unit }
             }
 
             else -> interaction.deferPublicResponse().respond {

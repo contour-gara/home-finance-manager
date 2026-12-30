@@ -5,8 +5,10 @@ import dev.kord.common.entity.DiscordMessage
 import dev.kord.core.Kord
 import dev.kord.core.cache.data.InteractionData
 import dev.kord.core.entity.interaction.GuildButtonInteraction
+import dev.kord.core.entity.interaction.GuildChatInputCommandInteraction
 import dev.kord.core.event.interaction.ButtonInteractionCreateEvent
 import dev.kord.core.event.interaction.GuildButtonInteractionCreateEvent
+import dev.kord.core.event.interaction.GuildChatInputCommandInteractionCreateEvent
 import dev.kord.rest.request.Request
 import dev.kord.rest.request.RequestBuilder
 import dev.kord.rest.request.RequestHandler
@@ -15,6 +17,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -26,10 +29,11 @@ data class Display(
 )
 
 class FakeDiscord(
-    private val fields: Map<String, String>,
-    private val buttonId: String,
+    private val fields: Map<String, String> = emptyMap(),
+    private val buttonId: String? = null,
+    private val userId: Long = 60,
 ) {
-    var display: Display = Display(content = "", fields = fields, enabledComponents = setOf(buttonId))
+    var display: Display = Display(content = "", fields = fields, enabledComponents = setOfNotNull(buttonId))
         private set
 
     private val kord: Kord = mockk(relaxed = true) {
@@ -39,7 +43,10 @@ class FakeDiscord(
     fun pushButton(): ButtonInteractionCreateEvent =
         GuildButtonInteractionCreateEvent(
             interaction = GuildButtonInteraction(
-                data = InteractionData.from(interaction = JSON.decodeFromString<DiscordInteraction>(buttonInteractionJson())),
+                data = interactionData(
+                    type = 3,
+                    data = """{"custom_id": "$buttonId", "component_type": 2}""",
+                ),
                 kord = kord,
                 supplier = mockk(relaxed = true),
             ),
@@ -48,17 +55,35 @@ class FakeDiscord(
             customContext = null,
         )
 
-    private fun buttonInteractionJson(): String =
+    fun executeCommand(): GuildChatInputCommandInteractionCreateEvent =
+        GuildChatInputCommandInteractionCreateEvent(
+            interaction = GuildChatInputCommandInteraction(
+                data = interactionData(
+                    type = 2,
+                    data = """{"id": "80", "name": "command", "type": 1}""",
+                ),
+                kord = kord,
+                supplier = mockk(relaxed = true),
+            ),
+            kord = kord,
+            shard = 0,
+            customContext = null,
+        )
+
+    private fun interactionData(type: Int, data: String): InteractionData =
+        InteractionData.from(interaction = JSON.decodeFromString<DiscordInteraction>(interactionJson(type = type, data = data)))
+
+    private fun interactionJson(type: Int, data: String): String =
         """
         {
-          "id": "10", "application_id": "20", "type": 3, "token": "token", "version": 1,
+          "id": "10", "application_id": "20", "type": $type, "token": "token", "version": 1,
           "guild_id": "30", "channel_id": "$CHANNEL_ID", "channel": {"id": "$CHANNEL_ID", "type": 0},
           "locale": "ja", "guild_locale": "ja", "app_permissions": "0",
           "member": {
-            "user": $USER_JSON, "roles": [], "joined_at": "2026-01-01T00:00:00+00:00",
+            "user": ${userJson()}, "roles": [], "joined_at": "2026-01-01T00:00:00+00:00",
             "deaf": false, "mute": false, "permissions": "0", "flags": 0, "avatar": null
           },
-          "data": {"custom_id": "$buttonId", "component_type": 2},
+          "data": $data,
           "message": ${messageJson()}
         }
         """
@@ -66,12 +91,14 @@ class FakeDiscord(
     private fun messageJson(): String =
         """
         {
-          "id": "$MESSAGE_ID", "channel_id": "$CHANNEL_ID", "author": $USER_JSON, "content": "",
+          "id": "$MESSAGE_ID", "channel_id": "$CHANNEL_ID", "author": ${userJson()}, "content": "",
           "timestamp": "2026-01-01T00:00:00+00:00", "edited_timestamp": null, "tts": false,
           "mention_everyone": false, "mentions": [], "mention_roles": [], "attachments": [], "pinned": false, "type": 0,
           "embeds": [{"fields": [${fields.entries.joinToString { (name, value) -> """{"name": "$name", "value": "$value"}""" }}]}]
         }
         """
+
+    private fun userJson(): String = """{"id": "$userId", "username": "user", "discriminator": "0", "avatar": null}"""
 
     private inner class DisplayRequestHandler : RequestHandler {
         override val token: String = "token"
@@ -85,6 +112,7 @@ class FakeDiscord(
                 .let { JSON.encodeToJsonElement(serializer = it.strategy, value = it.body).jsonObject }
                 .let {
                     if (request.path.endsWith(suffix = "/callback")) {
+                        if (it["type"]!!.jsonPrimitive.int == DEFERRED_MESSAGE_TYPE) display = THINKING
                         it["data"]?.let { data -> show(message = data.jsonObject) }
                         Unit as R
                     } else {
@@ -114,7 +142,8 @@ class FakeDiscord(
     companion object {
         const val CHANNEL_ID = "40"
         const val MESSAGE_ID = "50"
-        private const val USER_JSON = """{"id": "60", "username": "user", "discriminator": "0", "avatar": null}"""
+        val THINKING = Display(content = "考え中", fields = emptyMap(), enabledComponents = emptySet())
+        private const val DEFERRED_MESSAGE_TYPE = 5
         private val JSON = Json { ignoreUnknownKeys = true }
     }
 }
