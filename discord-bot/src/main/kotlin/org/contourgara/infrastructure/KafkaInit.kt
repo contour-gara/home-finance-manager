@@ -11,7 +11,6 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.contourgara.DiscordBotConfig
@@ -22,7 +21,7 @@ import org.slf4j.LoggerFactory
 object KafkaInit : KoinComponent {
     private val discordBotConfig: DiscordBotConfig by inject()
 
-    fun execute() = runBlocking {
+    suspend fun execute() =
         HttpClient(engineFactory = CIO) {
             install(plugin = Logging) {
                 logger = object : Logger {
@@ -47,7 +46,6 @@ object KafkaInit : KoinComponent {
                             }
                     }
             }
-    }
 
     enum class TopicType(val topicName: String) {
         REGISTER_BILL(discordBotConfig.registerBillTopicName),
