@@ -1,4 +1,4 @@
-FROM amazoncorretto:25.0.4-al2023 AS build
+FROM amazoncorretto:25.0.5-al2023 AS build
 WORKDIR /jlink
 RUN jlink \
     --verbose \
