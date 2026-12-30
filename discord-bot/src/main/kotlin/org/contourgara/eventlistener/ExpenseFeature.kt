@@ -213,11 +213,7 @@ object ExpenseFeature : KoinComponent {
                         runCatching { createExpenseUseCase.execute(createExpenseParam = request.toParam(messageId = interaction.message.id)) }
                             .onSuccess {
                                 when (it) {
-                                    is Either.Left -> {
-                                        apply(request.toInteractionResponseModifyBuilder())
-                                        content = it.value.message
-                                    }
-
+                                    is Either.Left -> content = it.value.message
                                     is Either.Right -> apply(CreateExpenseResponse.fromDto(createExpenseDto = it.value).toInteractionResponseModifyBuilder())
                                 }
                             }
