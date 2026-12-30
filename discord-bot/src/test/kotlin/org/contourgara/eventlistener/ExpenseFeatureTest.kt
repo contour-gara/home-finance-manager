@@ -15,6 +15,7 @@ import org.contourgara.DiscordBotModule
 import org.contourgara.domain.EventSendClient
 import org.contourgara.domain.Expense
 import org.contourgara.eventlistener.ExpenseFeature.submitCreateExpense
+import org.contourgara.eventlistener.ExpenseFeature.submitDeleteExpense
 import org.contourgara.module
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
@@ -111,6 +112,57 @@ class ExpenseFeatureTest : FunSpec({
                 content = "支出の登録の依頼を送れなかったっピ もう一度ボタンを押してっピ",
                 fields = fields,
                 enabledComponents = setOf("submit-button"),
+            )
+        }
+    }
+
+    context("支出の削除のボタンを押した場合") {
+        val fields = mapOf("支出作成メッセージ ID" to "70")
+        val createMessageId = Snowflake(value = 70)
+        val deleteMessageId = Snowflake(FakeDiscord.MESSAGE_ID)
+
+        test("依頼を送り終えるまで、処理中と表示し、ボタンを押せない") {
+            // setup
+            val discord = FakeDiscord(fields = fields, buttonId = "delete-expense-button")
+            lateinit var displayWhileSending: Display
+            coEvery { eventSendClient.deleteExpense(createMessageId = createMessageId, deleteMessageId = deleteMessageId) } coAnswers { displayWhileSending = discord.display }
+
+            // execute
+            discord.pushButton().submitDeleteExpense()
+
+            // assert
+            displayWhileSending shouldBe Display(content = "支出の削除を処理中っピ", fields = fields, enabledComponents = emptySet())
+        }
+
+        test("依頼を送れたら、受け付けたことを表示する") {
+            // setup
+            val discord = FakeDiscord(fields = fields, buttonId = "delete-expense-button")
+            coEvery { eventSendClient.deleteExpense(createMessageId = createMessageId, deleteMessageId = deleteMessageId) } just runs
+
+            // execute
+            discord.pushButton().submitDeleteExpense()
+
+            // assert
+            discord.display shouldBe Display(
+                content = "https://discord.com/channels/889318150615744523/40/70 の支出の削除を受け付けたっピ 結果は後で知らせるっピ",
+                fields = fields,
+                enabledComponents = emptySet(),
+            )
+        }
+
+        test("依頼を送れなかったら、失敗したことを表示し、もう一度ボタンを押せる") {
+            // setup
+            val discord = FakeDiscord(fields = fields, buttonId = "delete-expense-button")
+            coEvery { eventSendClient.deleteExpense(createMessageId = createMessageId, deleteMessageId = deleteMessageId) } throws RuntimeException("Bad Request")
+
+            // execute
+            discord.pushButton().submitDeleteExpense()
+
+            // assert
+            discord.display shouldBe Display(
+                content = "支出の削除の依頼を送れなかったっピ もう一度ボタンを押してっピ",
+                fields = fields,
+                enabledComponents = setOf("delete-expense-button"),
             )
         }
     }

@@ -232,12 +232,18 @@ object ExpenseFeature : KoinComponent {
             .first()
             .data
             .let { DeleteExpenseRequest.fromEmbedData(embedData = it) }
-            .let { deleteExpenseUseCase.execute(createMessageId = it.createMessageId, deleteMessageId = interaction.message.id) }
-            .let { DeleteExpenseResponse(createMessageId = it) }
-            .let {
+            .let { request ->
                 interaction
-                    .deferPublicMessageUpdate()
-                    .edit(builder = it.toInteractionResponseModifyBuilder(channelId = discordBotConfig.channelId))
+                    .updatePublicMessage(builder = request.toProcessingMessageBuilder())
+                    .edit {
+                        runCatching { deleteExpenseUseCase.execute(createMessageId = request.createMessageId, deleteMessageId = interaction.message.id) }
+                            .onSuccess { apply(DeleteExpenseResponse(createMessageId = it).toInteractionResponseModifyBuilder(channelId = discordBotConfig.channelId)) }
+                            .onFailure {
+                                log.error("Failed to send request to Kafka.", it)
+                                apply(request.toInteractionResponseModifyBuilder(channelId = discordBotConfig.channelId))
+                                content = "支出の削除の依頼を送れなかったっピ もう一度ボタンを押してっピ"
+                            }
+                    }
             }
 }
 
@@ -504,7 +510,13 @@ data class DeleteExpenseRequest(
     fun toInteractionResponseModifyBuilder(channelId: String): InteractionResponseModifyBuilder.() -> Unit = {
         content = "削除する支出は https://discord.com/channels/889318150615744523/$channelId/$createMessageId で間違いないっピか？"
         embed(builder = toEmbedBuilder())
-        actionRow(builder = toSubmitActionRowBuilder())
+        actionRow(builder = toSubmitActionRowBuilder(disabled = false))
+    }
+
+    fun toProcessingMessageBuilder(): MessageBuilder.() -> Unit = {
+        content = "支出の削除を処理中っピ"
+        embed(builder = toEmbedBuilder())
+        actionRow(builder = toSubmitActionRowBuilder(disabled = true))
     }
 
     private fun toEmbedBuilder(): EmbedBuilder.() -> Unit = {
@@ -513,13 +525,13 @@ data class DeleteExpenseRequest(
         field(name = ExpenseFeature.EMBED_FIELD_KEY_CREATE_EXPENSE_MESSAGE_ID, inline = true, value = { createMessageId.value.toString() })
     }
 
-    private fun toSubmitActionRowBuilder(): ActionRowBuilder.() -> Unit = {
+    private fun toSubmitActionRowBuilder(disabled: Boolean): ActionRowBuilder.() -> Unit = {
         interactionButton(
             customId = ExpenseFeature.DELETE_BUTTON_ID,
             style = ButtonStyle.Danger,
         ) {
             label = ExpenseFeature.DELETE_BUTTON_LABEL
-            disabled = false
+            this.disabled = disabled
         }
     }
 }
@@ -528,7 +540,7 @@ data class DeleteExpenseResponse(
     val createMessageId: Snowflake,
 ) {
     fun toInteractionResponseModifyBuilder(channelId: String): InteractionResponseModifyBuilder.() -> Unit = {
-        content = "https://discord.com/channels/889318150615744523/$channelId/$createMessageId の支出が削除されたっピ"
+        content = "https://discord.com/channels/889318150615744523/$channelId/$createMessageId の支出の削除を受け付けたっピ 結果は後で知らせるっピ"
         embed {
             title = "入力情報だっピ"
             color = Color(red = 0, green = 255, blue = 0)
