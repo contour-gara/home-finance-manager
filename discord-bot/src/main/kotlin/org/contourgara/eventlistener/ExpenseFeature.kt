@@ -1,5 +1,6 @@
 package org.contourgara.eventlistener
 
+import arrow.core.Either
 import dev.kord.common.Color
 import dev.kord.common.entity.ButtonStyle
 import dev.kord.common.entity.Snowflake
@@ -210,17 +211,20 @@ object ExpenseFeature : KoinComponent {
                     .updatePublicMessage(builder = request.toProcessingMessageBuilder())
                     .edit {
                         runCatching { createExpenseUseCase.execute(createExpenseParam = request.toParam(messageId = interaction.message.id)) }
-                            .onSuccess { apply(CreateExpenseResponse.fromDto(createExpenseDto = it).toInteractionResponseModifyBuilder()) }
-                            .onFailure {
-                                apply(request.toInteractionResponseModifyBuilder())
-                                content = when (it) {
-                                    is IllegalArgumentException -> it.message
-
-                                    else -> {
-                                        log.error("Failed to send request to Kafka.", it)
-                                        "支出の登録の依頼を送れなかったっピ もう一度ボタンを押してっピ"
+                            .onSuccess {
+                                when (it) {
+                                    is Either.Left -> {
+                                        apply(request.toInteractionResponseModifyBuilder())
+                                        content = it.value.message
                                     }
+
+                                    is Either.Right -> apply(CreateExpenseResponse.fromDto(createExpenseDto = it.value).toInteractionResponseModifyBuilder())
                                 }
+                            }
+                            .onFailure {
+                                log.error("Failed to send request to Kafka.", it)
+                                apply(request.toInteractionResponseModifyBuilder())
+                                content = "支出の登録の依頼を送れなかったっピ もう一度ボタンを押してっピ"
                             }
                     }
             }

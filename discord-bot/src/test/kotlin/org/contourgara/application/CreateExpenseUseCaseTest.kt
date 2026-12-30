@@ -1,9 +1,10 @@
 package org.contourgara.application
 
 import dev.kord.common.entity.Snowflake
+import io.kotest.assertions.arrow.core.shouldBeLeft
+import io.kotest.assertions.arrow.core.shouldBeRight
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.koin.KoinExtension
-import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -12,6 +13,7 @@ import kotlinx.datetime.LocalDate
 import org.contourgara.DiscordBotModule
 import org.contourgara.domain.EventSendClient
 import org.contourgara.domain.Expense
+import org.contourgara.domain.NonExistentDateError
 import org.contourgara.domain.SystemClock
 import org.contourgara.module
 import org.koin.test.KoinTest
@@ -69,7 +71,7 @@ class CreateExpenseUseCaseTest : KoinTest, FunSpec() {
                 localDate = LocalDate(year = 2026, month = 1, day = 1),
                 memo = "test",
             )
-            actual shouldBe expected
+            actual shouldBeRight expected
             coVerify(exactly = 1) { eventSendClient.createExpense(messageId = messageId, expense = expense) }
         }
 
@@ -115,7 +117,7 @@ class CreateExpenseUseCaseTest : KoinTest, FunSpec() {
                 localDate = LocalDate(year = 2026, month = 4, day = 18),
                 memo = "test",
             )
-            actual shouldBe expected
+            actual shouldBeRight expected
             coVerify(exactly = 1) { eventSendClient.createExpense(messageId = messageId, expense = expense) }
         }
 
@@ -161,7 +163,7 @@ class CreateExpenseUseCaseTest : KoinTest, FunSpec() {
                 localDate = LocalDate(year = 2026, month = 4, day = 11),
                 memo = "test",
             )
-            actual shouldBe expected
+            actual shouldBeRight expected
             coVerify(exactly = 1) { eventSendClient.createExpense(messageId = messageId, expense = expense) }
         }
 
@@ -207,8 +209,37 @@ class CreateExpenseUseCaseTest : KoinTest, FunSpec() {
                 localDate = LocalDate(year = 2026, month = 8, day = 3),
                 memo = "test",
             )
-            actual shouldBe expected
+            actual shouldBeRight expected
             coVerify(exactly = 1) { eventSendClient.createExpense(messageId = messageId, expense = expense) }
+        }
+
+        test("存在しない日付の場合、エラーを返し、支出を登録しない") {
+            // setup
+            declareMock<SystemClock> {
+                every { today() } returns LocalDate(year = 2026, month = 4, day = 18)
+            }
+
+            val eventSendClient = declareMock<EventSendClient> {}
+
+            val createExpenseParam = CreateExpenseParam(
+                messageId = Snowflake(value = 0),
+                amount = 1000,
+                category = "FOOD",
+                payer = "gara",
+                year = 2026,
+                month = 2,
+                day = 29,
+                memo = "test",
+            )
+
+            val sut: CreateExpenseUseCase by inject()
+
+            // execute
+            val actual = sut.execute(createExpenseParam)
+
+            // assert
+            actual shouldBeLeft NonExistentDateError(year = 2026, month = 2, day = 29)
+            coVerify(exactly = 0) { eventSendClient.createExpense(messageId = any(), expense = any()) }
         }
     }
 }

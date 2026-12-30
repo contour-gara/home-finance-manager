@@ -105,6 +105,24 @@ class ExpenseFeatureTest : KoinTest, FunSpec() {
                     enabledComponents = setOf("submit-button"),
                 )
             }
+
+            test("依頼の送信中に IllegalArgumentException が発生しても、日付の誤りではなく、送れなかったことを表示する") {
+                // setup
+                val discord = FakeDiscord(fields = fields, buttonId = "submit-button")
+                declareMock<EventSendClient> {
+                    coEvery { createExpense(messageId = messageId, expense = expense) } throws IllegalArgumentException("Illegal input")
+                }
+
+                // execute
+                discord.pushButton().submitCreateExpense()
+
+                // assert
+                discord.display shouldBe Display(
+                    content = "支出の登録の依頼を送れなかったっピ もう一度ボタンを押してっピ",
+                    fields = fields,
+                    enabledComponents = setOf("submit-button"),
+                )
+            }
         }
 
         context("支出の削除のボタンを押した場合") {

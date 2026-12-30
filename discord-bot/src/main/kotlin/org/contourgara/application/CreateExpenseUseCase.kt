@@ -1,9 +1,11 @@
 package org.contourgara.application
 
+import arrow.core.Either
 import dev.kord.common.entity.Snowflake
 import kotlinx.datetime.LocalDate
 import org.contourgara.domain.EventSendClient
 import org.contourgara.domain.Expense
+import org.contourgara.domain.NonExistentDateError
 import org.contourgara.domain.SystemClock
 import org.contourgara.domain.WrittenDate
 import org.koin.core.annotation.Single
@@ -13,12 +15,12 @@ class CreateExpenseUseCase(
     private val eventSendClient: EventSendClient,
     private val systemClock: SystemClock,
 ) {
-    suspend fun execute(createExpenseParam: CreateExpenseParam): CreateExpenseDto =
+    suspend fun execute(createExpenseParam: CreateExpenseParam): Either<NonExistentDateError, CreateExpenseDto> =
         createExpenseParam.toModel(submittedOn = systemClock.today())
-            .also { (messageId, expense) ->
+            .onRight { (messageId, expense) ->
                 eventSendClient.createExpense(messageId = messageId, expense = expense)
             }
-            .let { (_, expense) ->
+            .map { (_, expense) ->
                 CreateExpenseDto.from(expense = expense)
             }
 }
@@ -33,17 +35,22 @@ data class CreateExpenseParam(
     val day: Int?,
     val memo: String,
 ) {
-    fun toModel(submittedOn: LocalDate): Pair<Snowflake, Expense> =
-        Pair(
-            first = messageId,
-            second = Expense(
-                amount = amount,
-                category = category,
-                payer = payer,
-                localDate = WrittenDate.of(year = year, month = month, day = day).complete(submittedOn = submittedOn),
-                memo = memo,
-            ),
-        )
+    fun toModel(submittedOn: LocalDate): Either<NonExistentDateError, Pair<Snowflake, Expense>> =
+        WrittenDate
+            .of(year = year, month = month, day = day)
+            .complete(submittedOn = submittedOn)
+            .map {
+                Pair(
+                    first = messageId,
+                    second = Expense(
+                        amount = amount,
+                        category = category,
+                        payer = payer,
+                        localDate = it,
+                        memo = memo,
+                    ),
+                )
+            }
 }
 
 data class CreateExpenseDto(

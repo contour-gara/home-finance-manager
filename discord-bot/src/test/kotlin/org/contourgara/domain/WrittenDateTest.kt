@@ -1,5 +1,7 @@
 package org.contourgara.domain
 
+import io.kotest.assertions.arrow.core.shouldBeLeft
+import io.kotest.assertions.arrow.core.shouldBeRight
 import io.kotest.assertions.throwables.shouldThrowExactly
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.datatest.withData
@@ -65,13 +67,13 @@ class WrittenDateTest : FunSpec({
             val actual = writtenDate.complete(submittedOn = submittedOn)
 
             // assert
-            actual shouldBe expected
+            actual shouldBeRight expected
         }
     }
 
-    context("存在しない日付は例外が飛ぶ") {
+    context("存在しない日付はエラーになる") {
         data class TestCase(val writtenDate: WrittenDate, val submittedOn: LocalDate, val expected: String) : WithDataTestName {
-            override fun dataTestName(): String = "$writtenDate を提出日 $submittedOn で補完すると「$expected」の例外が飛ぶ"
+            override fun dataTestName(): String = "$writtenDate を提出日 $submittedOn で補完すると「$expected」のエラーになる"
         }
 
         withData(
@@ -86,10 +88,11 @@ class WrittenDateTest : FunSpec({
             TestCase(WrittenDate.MonthDay(13, 1), LocalDate(2026, 4, 18), "存在しない日付: 2026 年 13 月 1 日"),
             TestCase(WrittenDate.Full(2026, 0, 1), LocalDate(2026, 4, 18), "存在しない日付: 2026 年 0 月 1 日"),
         ) { (writtenDate, submittedOn, expected) ->
-            // execute & assert
-            shouldThrowExactly<IllegalArgumentException> {
-                writtenDate.complete(submittedOn = submittedOn)
-            }.message shouldBe expected
+            // execute
+            val actual = writtenDate.complete(submittedOn = submittedOn)
+
+            // assert
+            actual.shouldBeLeft().message shouldBe expected
         }
     }
 })
